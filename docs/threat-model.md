@@ -22,3 +22,6 @@ Untrusted JSON and webpage data must not become executable code. Strict schemas,
 
 ## Phase 4.1
 Parameters are fixed value slots only; bounded explicit strings, digest-bound approval, no persisted runtime value, redacted logs. Scope is rechecked on native calls. Do not use literal secrets, including in scripts. Imported code is only draft text; compile-only syntax validation does not run the code or establish isolation. A WASM runtime is proposed but blocked pending independent resource exhaustion and capability testing. See ADR 0001.
+
+## Phase 5
+Network events and page data are untrusted. Per-tab bounded allowlisted metadata, omitted raw headers/body/paths/credentials; domains and labels may still be sensitive. Private capture/evidence denied. No persistent collection or raw CDP bridge. Cookie values exist transiently inside privileged Electron response but are never returned/stored/exported. Main-document evidence only, not exploitability. Local scope is loopback path/tab/document bound and one-use, with fixed harmless actions and normal native approval. No automatic form submission or arbitrary payloads. Reports escape webpage-controlled content, native save only. Scope not a network firewall; page behavior may have effects.

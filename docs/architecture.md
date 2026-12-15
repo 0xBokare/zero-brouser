@@ -29,3 +29,6 @@ Local renderer never loads a Vite dev server. Results carry operation, tab, docu
 ## Phase 4 declarative path
 
 Workflow editor / terminal → restricted sender-validated IPC → strict schema and saved-definition digest → explicit approval → workflow gateway → shared Executor.invoke and command registry → existing native Chromium engine. Recorder uses isolated-world event bindings with metadata-only capture and main-process screening. Operations state is published per tab. Library persists in a fixed local JSON file; scripts workspace is informational only.
+
+## Phase 5
+Existing sender-validated zero:command IPC → registry and executor → scoped network/security capability handlers → per-tab CDP Capture and passive inspection. Fixed isolated-world DOM inspection, minimized Electron cookie metadata, bounded memory-only findings, native destination dialogs. No new privileged bridge, raw CDP, network replay or script evaluation. Capture stops on detach/crash; target disposal drops capture and findings.

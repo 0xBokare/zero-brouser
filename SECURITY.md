@@ -17,3 +17,6 @@ No executable JavaScript, Node vm, remote editor or CSP relaxation. Workflows ar
 
 ## Phase 4.1
 Runtime parameter values are supplied per preparation, bounded and held only in transient process memory; definition digest and one-use approval prevent swapping the approved target or action. Parameters cannot introduce code or change destinations. No automatic persistence of parameter values; user-authored literal values and page labels may still be sensitive. Script drafts are plaintext data; syntax checking compiles without evaluating. Executable JS is disabled pending patched runtime and adversarial tests. See ADR 0001. Shutdown confirms native target disposal before private-session purge and executor drain; a timeout fails rather than reports success.
+
+## Phase 5
+Opt-in memory-only per-tab capture, private denied, no bodies/raw sensitive headers/cookies, native reviewed export, contextual passive observations and explicitly confirmed fixed local test. Hostnames/labels may reveal information. Normal certificate validation, Chromium sandbox, IPC authorization, workflow approval and CSP unchanged. No JavaScript runtime or raw CDP access. See docs/network-privacy.md and docs/authorized-testing.md.

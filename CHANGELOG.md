@@ -30,3 +30,9 @@
 - Graceful target-first shutdown, private purge, operation drain, normal Electron quit and test fixture cleanup.
 - Runtime valueFrom parameters, redacted approvals with exact destinations and targets, schema feedback, recorder placeholder conversion.
 - Local script draft library/editor, compile-only syntax diagnostics, explicit disabled execution, future host-call contract and isolation ADR.
+
+## Unreleased — Phase 5 candidate
+- Opt-in bounded CDP network capture, redirect/failure correlation, redacted metadata, native JSON export and functional Network workspace.
+- Passive header, cookie, form, storage-count and transport observations; Security workspace, review/delete findings and native reports.
+- Loopback-only authorized inert marker, length and required-field checks, isolated demo and native regression coverage.
+- Preserve existing workflow/script draft and sandbox boundaries; no executable runtime.

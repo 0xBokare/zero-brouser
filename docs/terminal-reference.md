@@ -70,3 +70,6 @@ Use the returned approval command only after reviewing the saved definition and 
 
 ## Phase 4.1
 workflow prepare <id> ["<runtime parameter JSON>"] accepts explicit values; prefer the masked editor inputs and do not enter credentials. script list, script validate <id>, script status and script stop report local draft/runtime status. script prepare and script run reject execution until runtime isolation is established.
+
+## Phase 5
+network start|pause|stop|status|list|clear; network info <id>; network filter <key=value> (query, method, type, status, sort); network export. security overview|headers|cookies|forms|storage|transport|findings; security delete <id>; security scope; security test <token>; security report json|md|html. Active tests only on the controlled loopback fixture after explicit confirmation. No raw HTTP replay or arbitrary script.

@@ -15,3 +15,6 @@ Declarative workflows first: strict plan, shared gateway, local library/editor, 
 
 ## Phase 4.1
 Stabilize native import, orderly shutdown, runtime parameters and reviewable approval. Local script drafts and future host-call schema exist; executable JS, verified resource isolation and full maintained IDE remain gated by ADR 0001. Phase 5 remains deferred.
+
+## Phase 5
+Network and security workspaces, local passive evidence, approved inert validation and report exports. Deferred: full HAR, deeper frame/storage/TLS coverage, independent security workflow permissions, persistent encrypted evidence, Phase 4.2 isolated runtime and extensions. No stable release.

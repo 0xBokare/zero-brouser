@@ -1,0 +1,4 @@
+# Cookie analysis
+security cookies queries the current tab session for cookies matching the current HTTP(S) URL. Electron's privileged API returns cookie values internally, but the analyzer immediately projects only allowed attributes and never returns, retains or exports names or values. Up to 100 rows; Secure, HttpOnly, SameSite, domain, host-only, session/persistent, expiration, root/non-root path classification. Non-root path is redacted. This is current URL metadata, not the full cookie jar or proof that a cookie is sent on a given request. Shared normal browser session may contain site cookies from other normal tabs; no other origin query is offered. Cookie purpose is unknown; absent flags are review observations, not exploitability. Private analysis denied.
+ 
+References: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie ; https://developer.mozilla.org/en-US/docs/Web/Security/Practical_implementation_guides/Cookies .

@@ -9,3 +9,6 @@ contextBridge.exposeInMainWorld('attemptUnauthorizedSettings',async()=>{try{awai
 contextBridge.exposeInMainWorld('attemptUnauthorizedClipboard',async()=>{try{await ipcRenderer.invoke('zero:paste');return 'Unexpectedly permitted';}catch(e){return e.message;}});
 
 contextBridge.exposeInMainWorld('attemptUnauthorizedWorkflowLibrary',async()=>{try{await ipcRenderer.invoke('zero:workflow-library',{action:'list'});return 'Unexpectedly permitted';}catch(e){return e.message;}});
+
+contextBridge.exposeInMainWorld('attemptUnauthorizedNetwork',async()=>{try{await ipcRenderer.invoke('zero:command','network start');return 'Unexpectedly permitted';}catch(e){return e.message;}});
+contextBridge.exposeInMainWorld('attemptUnauthorizedSecurity',async()=>{try{await ipcRenderer.invoke('zero:command','security cookies');return 'Unexpectedly permitted';}catch(e){return e.message;}});

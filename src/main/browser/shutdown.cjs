@@ -18,7 +18,7 @@ async function shutdownTargets({tabs,executor,detach,trace=()=>{}}){
  for(const t of targets){
   const w=t.contents;
   const privateSession=t.private?t.session:null;
-  t.retiring=true;t.watch=null;t.recorder=null;t.refs.invalidate();t.dataset.clear();
+  t.retiring=true;t.network?.pause('stopped');t.network?.clear();t.watch=null;t.recorder=null;t.refs.invalidate();t.dataset.clear();
   trace('dispose',t.id);
   if(!w.isDestroyed()){
    const destroyed=await awaitDestruction(w,()=>{detach(t);w.close({waitForBeforeUnload:false});},5000);
