@@ -55,7 +55,7 @@ class Executor {
     return true;
   }
   stop(tab) {
-    tab.recoveryChallenge=null;tab.workflowChallenge=null;tab.securityChallenge=null;const recovery=this.recoveries.get(tab.id);if(recovery)recovery.abort();
+    tab.recoveryChallenge=null;tab.workflowChallenge=null;tab.securityChallenge=null;tab.extensionChallenge=null;tab.extensionInstall=null;const recovery=this.recoveries.get(tab.id);if(recovery)recovery.abort();
     const job=this.jobs.get(tab.id);
     if(job)this.abort(tab);
     else if(!recovery&&!tab.retiring&&tab.view?.webContents&&!tab.view.webContents.isDestroyed?.()&&!tab.view.webContents.isCrashed?.()&&tab.view.webContents.isLoading())tab.view.webContents.stop();

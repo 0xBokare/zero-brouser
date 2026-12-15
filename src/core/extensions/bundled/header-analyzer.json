@@ -1,0 +1,21 @@
+{
+  "manifestVersion": 1,
+  "id": "zero.header-analyzer",
+  "name": "Security Header Analyzer",
+  "version": "1.0.0",
+  "description": "Review captured document security header observations.",
+  "author": "0xBokare",
+  "category": "security",
+  "appVersion": "0.0.1",
+  "permissions": [
+    "security.read"
+  ],
+  "entry": {
+    "type": "declarative",
+    "steps": [
+      {
+        "action": "headers"
+      }
+    ]
+  }
+}

@@ -43,7 +43,7 @@ test('Markdown literal escaping preserves hostile evidence as text with exact ou
  ['[a](b)','&#91;a&#93;&#40;b&#41;'],['<script>x</script>','&#60;script&#62;x&#60;&#47;script&#62;'],
  ['a\r\nb\nc\rd','a b c d'],['![image](https://x.test/a)','&#33;&#91;image&#93;&#40;https&#58;&#47;&#47;x&#46;test&#47;a&#41;'],
  ['[link](https://x.test)','&#91;link&#93;&#40;https&#58;&#47;&#47;x&#46;test&#41;'],
- ['मराठी 日本語 😀','मराठी 日本語 😀'],['# heading\n- list\n> quote | &amp;','&#35; heading &#45; list &#62; quote &#124; &#38;amp&#59;']
+ ['    indented  ','&#32;&#32;&#32;&#32;indented&#32;&#32;'],['x\u202ey','x y'],['मराठी 日本語 😀','मराठी 日本語 😀'],['# heading\n- list\n> quote | &amp;','&#35; heading &#45; list &#62; quote &#124; &#38;amp&#59;']
  ];
  for(const [input,expected] of cases)assert.equal(s.markdownText(input),expected,input);
  const evidence='![x](https://example.test) <b>मराठी</b>';

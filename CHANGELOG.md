@@ -36,3 +36,8 @@
 - Passive header, cookie, form, storage-count and transport observations; Security workspace, review/delete findings and native reports.
 - Loopback-only authorized inert marker, length and required-field checks, isolated demo and native regression coverage.
 - Preserve existing workflow/script draft and sandbox boundaries; no executable runtime.
+
+## Unreleased — Phase 5 finalization / Phase 6
+- Fix literal Markdown evidence escaping, add exact-output and native export regression; bound tab count and capture cancellation cleanup.
+- Strict declarative extension manifest/catalog, reviewed atomic storage, installation/update lifecycle and reserved bundled IDs.
+- Extension Manager, shared interpreter/Executor capability checks, explicit execution approval, status/results, native reviewed dataset export, six bundled packages and regression tests.

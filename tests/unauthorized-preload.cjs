@@ -12,3 +12,5 @@ contextBridge.exposeInMainWorld('attemptUnauthorizedWorkflowLibrary',async()=>{t
 
 contextBridge.exposeInMainWorld('attemptUnauthorizedNetwork',async()=>{try{await ipcRenderer.invoke('zero:command','network start');return 'Unexpectedly permitted';}catch(e){return e.message;}});
 contextBridge.exposeInMainWorld('attemptUnauthorizedSecurity',async()=>{try{await ipcRenderer.invoke('zero:command','security cookies');return 'Unexpectedly permitted';}catch(e){return e.message;}});
+
+contextBridge.exposeInMainWorld('attemptUnauthorizedExtension',async()=>{try{await ipcRenderer.invoke('zero:command','extension list');return 'Unexpectedly permitted';}catch(e){return e.message;}});

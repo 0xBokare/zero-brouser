@@ -73,3 +73,6 @@ workflow prepare <id> ["<runtime parameter JSON>"] accepts explicit values; pref
 
 ## Phase 5
 network start|pause|stop|status|list|clear; network info <id>; network filter <key=value> (query, method, type, status, sort); network export. security overview|headers|cookies|forms|storage|transport|findings; security delete <id>; security scope; security test <token>; security report json|md|html. Active tests only on the controlled loopback fixture after explicit confirmation. No raw HTTP replay or arbitrary script.
+
+## Phase 6
+extension list; extension info <id>; extension install [bundled-id] (without ID opens native chooser); extension update (native chooser); extension confirm <token>; extension enable|disable|remove <id>; extension prepare <id>; extension run <id> <token>; extension stop; extension status; extension result <id>; extension preview <id> [offset] [limit]; extension filter <id> <column> <value>; extension sort <id> <column> asc|desc; extension export <id> csv|json. Registry command-name completion; local ID completion not yet implemented. network summary summarizes retained same-origin rows. No executable plugins.

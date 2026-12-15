@@ -32,3 +32,6 @@ Workflow editor / terminal → restricted sender-validated IPC → strict schema
 
 ## Phase 5
 Existing sender-validated zero:command IPC → registry and executor → scoped network/security capability handlers → per-tab CDP Capture and passive inspection. Fixed isolated-world DOM inspection, minimized Electron cookie metadata, bounded memory-only findings, native destination dialogs. No new privileged bridge, raw CDP, network replay or script evaluation. Capture stops on detach/crash; target disposal drops capture and findings.
+
+## Phase 6
+Extension Manager and terminal use existing zero:command sender-validated IPC. Strict manifest and reviewed local store in main; extension execution compiles fixed operation vocabulary to the shared workflow interpreter using trusted host adapter. Shared executor owns the lock and signal; registered page/data/network/security handlers retain their boundaries. Results and progress reuse Operations; native exports remain explicit. No new privileged bridge or code runtime.

@@ -20,3 +20,6 @@ Runtime parameter values are supplied per preparation, bounded and held only in 
 
 ## Phase 5
 Opt-in memory-only per-tab capture, private denied, no bodies/raw sensitive headers/cookies, native reviewed export, contextual passive observations and explicitly confirmed fixed local test. Hostnames/labels may reveal information. Normal certificate validation, Chromium sandbox, IPC authorization, workflow approval and CSP unchanged. No JavaScript runtime or raw CDP access. See docs/network-privacy.md and docs/authorized-testing.md.
+
+## Phase 6
+Local extension manifests are untrusted JSON, strict bounded schemas, no archives or executables. Installation review and separate one-use execution approval are digest/tab/document/origin scoped. Only passive operations and explicit native export, private denied, no raw host APIs or JS execution. Permission increases require reviewed update and explicit enable. No publisher authenticity claim. See docs/extension-security.md.

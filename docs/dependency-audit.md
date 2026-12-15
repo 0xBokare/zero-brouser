@@ -31,3 +31,6 @@ CI 49552916843 reports 12 entries (11 moderate, 1 high). High node-tar advisorie
 
 ## Phase 5 review
 No new dependencies or lock changes. Existing 12 development/build-chain entries remain. The lockfile has tar 7.5.24 with app-builder-lib ^7.5.7 and node-gyp ^7.5.4 (advisories require >=8.0.2); glob 7.2.3 via @electron/asar ^7.1.6 and rimraf ^7.1.3 (patched range beyond 14.0.5); minimatch 10.2.6 and nested 9.0.9, with affected ranges requiring >11.0.7. These fixes cross declared major ranges. Audit recommends electron-builder 24.13.3 major downgrade for several entries; not a validated safe replacement for 26.18.0. No overrides/forced fix; dedicated build-chain upgrade and packaging review required. CI audit artifacts retained; production-only audit not proof about Chromium or bundled UI.
+
+## Phase 6 review
+No dependency or lockfile change. Prior 12 build-chain entries remain. Upstream electron-builder issue #10683 (https://github.com/electron-userland/electron-builder/issues/10683) documents tar 8/minimatch 11 compatibility constraints and node-gyp/electron-rebuild chain. An override across declared major versions requires its own lockfile, audit, packaging and regression review; no forced fix or unverified override introduced. Production-only audit does not cover bundled Chromium/renderer code.

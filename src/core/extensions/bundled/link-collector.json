@@ -1,0 +1,28 @@
+{
+  "manifestVersion": 1,
+  "id": "zero.link-collector",
+  "name": "Link Collector",
+  "version": "1.0.0",
+  "description": "Collect sanitized link origins and visible labels, deduplicate and preview.",
+  "author": "0xBokare",
+  "category": "data",
+  "appVersion": "0.0.1",
+  "permissions": [
+    "data.read",
+    "data.export"
+  ],
+  "entry": {
+    "type": "declarative",
+    "steps": [
+      {
+        "action": "extractLinks"
+      },
+      {
+        "action": "deduplicate"
+      },
+      {
+        "action": "preview"
+      }
+    ]
+  }
+}

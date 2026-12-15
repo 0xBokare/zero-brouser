@@ -1,0 +1,21 @@
+{
+  "manifestVersion": 1,
+  "id": "zero.network-summary",
+  "name": "Network Summary",
+  "version": "1.0.0",
+  "description": "Summarize already captured redacted requests and observed metrics.",
+  "author": "0xBokare",
+  "category": "network",
+  "appVersion": "0.0.1",
+  "permissions": [
+    "network.read"
+  ],
+  "entry": {
+    "type": "declarative",
+    "steps": [
+      {
+        "action": "networkSummary"
+      }
+    ]
+  }
+}

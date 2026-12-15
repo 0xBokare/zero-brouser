@@ -1,0 +1,7 @@
+# Phase 6 — Zero Extensions SDK
+
+Baseline: corrected Phase 5 commit 250e6201238b5885076e329f553913d46103308a. Push 49594866876 and PR 49594893612 passed all mandatory checks (62 unit tests, native Markdown export, Electron desktop and graceful shutdown, production build and sandboxed AppImage). The correction replaces erroneous source-code substitution with numeric punctuation entities, preserves Unicode, normalizes controls/line breaks, and bounds capture through 24-tab limit and cancellation cleanup. Additional edge-space/bidi regression added here. Native HTTPS fixture still deferred; no test trust configuration verified. No certificate bypass.
+
+Phase 6 core CI 49595638414 passed 66 tests and previous desktop/build/package checks. Manager/UI CI 49596005804 passed 66 tests and previous desktop/build/package checks. Further revision adds actual native tests for all six bundled packages, local file import/update/review, cancellation, private/tab scope, unauthorized IPC, native CSV, manager screenshots and invalid/cancelled install. Check latest CI; do not infer desktop success from unit tests.
+
+Architecture: strict manifest → reviewed local store → separate execution approval → existing workflow interpreter and Executor → allowlisted registered passive handlers → bounded result/Operations. Data export explicit native save. See extension-sdk.md and extension-permissions.md. No executable plugins, online marketplace, private execution, arbitrary code, active testing or unattended browser mutation. PRs remain stacked and unmerged without approval.

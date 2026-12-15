@@ -95,7 +95,7 @@ async function inspect(tab,kind,signal){
 // as entities to prevent link/image/autolink, list, heading, HTML and GFM syntax.
 // Normalize line breaks/control characters; leave Unicode text intact.
 function markdownText(value){
- return String(value).replace(/\r\n|\r|\n|[\x00-\x1f\x7f-\x9f\u2028\u2029]/gu,' ').replace(/[!-/:-@[-`{-~]/g,c=>'&#'+c.charCodeAt(0)+';');
+ return String(value).replace(/\r\n|\r|\n|[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu,' ').replace(/[!-/:-@[-`{-~]/g,c=>'&#'+c.charCodeAt(0)+';').replace(/^ +| +$/g,m=>'&#32;'.repeat(m.length));
 }
 function report(tab,format,browserVersion){
  net.check(tab);const data={format:'zero-security',version:1,assessmentDate:new Date().toISOString(),scope:origin(tab),browserVersion,methodology:'Bounded passive CDP and browser metadata; optional authorized local inert input checks.',limitations:'Not a comprehensive scan, compliance certification or proof of exploitability. No raw credentials, bodies or storage contents. Main document only; findings are snapshots.',findings:(tab.findings||[]).filter(f=>f.origin===origin(tab))};

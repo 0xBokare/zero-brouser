@@ -18,3 +18,6 @@ Stabilize native import, orderly shutdown, runtime parameters and reviewable app
 
 ## Phase 5
 Network and security workspaces, local passive evidence, approved inert validation and report exports. Deferred: full HAR, deeper frame/storage/TLS coverage, independent security workflow permissions, persistent encrypted evidence, Phase 4.2 isolated runtime and extensions. No stable release.
+
+## Phase 6
+Declarative local extension SDK and manager, six bundled packages, reviewed install/update and scoped execution. Deferred: signed publisher trust, archive resources, online marketplace, executable plugins, extension UI APIs, scheduled automation, native HTTPS fixture and isolated Zero Script runtime.

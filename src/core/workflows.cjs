@@ -114,10 +114,11 @@ function consume(tab,id,token,input,now=Date.now()){
 function pause(signal,ms){guard(signal);return new Promise((resolve,reject)=>{const done=()=>{clearTimeout(timer);signal.removeEventListener('abort',abort);resolve();};const abort=()=>{clearTimeout(timer);signal.removeEventListener('abort',abort);reject(new CommandError('CANCELLED','Workflow interrupted; prior effects cannot be reversed'));};const timer=setTimeout(done,ms);signal.addEventListener('abort',abort,{once:true});});}
 async function execute(p,tab,signal,host){
  if(allSteps(p.workflow.steps).some(s=>s.valueFrom))throw new CommandError('INVALID_ARGUMENTS','Runtime parameters not bound');
- const start=Date.now(),state={operationId:randomUUID(),workflowName:p.workflow.name,origin:p.workflow.origin,tabId:tab.id,executionType:'workflow',capabilities:p.capabilities,status:'running',currentStep:0,completedSteps:0,totalSteps:p.workflow.steps.length,operations:0,elapsedMs:0,events:[]};
+ const resolveOperations=host.operations||operations,deadline=host.deadline||MAX_DURATION;
+ const start=Date.now(),state={operationId:randomUUID(),workflowName:p.workflow.name,origin:p.workflow.origin,tabId:tab.id,executionType:host.executionType||'workflow',capabilities:p.capabilities,status:'running',currentStep:0,completedSteps:0,totalSteps:p.workflow.steps.length,operations:0,elapsedMs:0,events:[]};
  let document=tab.refs.document;
  const publish=()=>{state.elapsedMs=Date.now()-start;host.progress(structuredClone(state));};
- const checkpoint=()=>{guard(signal);if(Date.now()-start>=MAX_DURATION)throw new CommandError('TIMEOUT','Workflow deadline exceeded');};
+ const checkpoint=()=>{guard(signal);if(Date.now()-start>=deadline)throw new CommandError('TIMEOUT','Workflow deadline exceeded');};
  publish();
  try{
   for(const [index,s] of p.workflow.steps.entries()){
@@ -135,17 +136,17 @@ async function execute(p,tab,signal,host){
    };
    if(s.action==='ifText'){
     let matched=true;
-    try{await invoke(operations(s)[0]);}
+    try{await invoke(resolveOperations(s)[0]);}
     catch(e){checkpoint();host.check(tab,p.workflow.origin,document,false);if(!(e instanceof CommandError)||e.code!=='TIMEOUT')throw e;matched=false;}
     const branch=matched?s.then:s.otherwise||[];
-    for(const item of branch)for(const op of operations(item))await invoke(op);
+    for(const item of branch)for(const op of resolveOperations(item))await invoke(op);
     state.events.push({step:index+1,action:'ifText',status:matched?'then':'otherwise'});
    }else if(s.action==='forEachRow'){
-    const data=await invoke(operations(s)[0]);
+    const data=await invoke(resolveOperations(s)[0]);
     if(!data||data.origin!==p.workflow.origin||!Array.isArray(data.rows)||!Array.isArray(data.columns)||!data.columns.includes(s.column)||data.rows.length===0||data.rowCount!==data.rows.length||data.rows.length>s.maxRows)
       throw new CommandError('ASSERTION_FAILED','Dataset is empty, out of scope or exceeds the declared row limit');
     for(const row of data.rows){checkpoint();if(!Object.hasOwn(row,s.column)||typeof row[s.column]!=='string'||!row[s.column].includes(s.contains))throw new CommandError('ASSERTION_FAILED','Dataset row assertion failed');}
-   }else for(const op of operations(s))await invoke(op,index===0);
+   }else for(const op of resolveOperations(s))await invoke(op,index===0);
    state.completedSteps++;state.events.push({step:index+1,action:s.action,status:'completed'});publish();
   }
   state.status='completed';publish();return structuredClone(state);

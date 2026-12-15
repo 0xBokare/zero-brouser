@@ -57,7 +57,7 @@ async function viewMatches(){
 }
 const run=line=>w.webContents.executeJavaScript('window.zero.command('+JSON.stringify(line)+')');const ok=async line=>{const r=await run(line);assert.equal(r.ok,true,JSON.stringify(r));return r.data;};const url='http://127.0.0.1:'+server.address().port;
 await ok('open '+url);assert.equal(await ok('page title'),'Zero local demo');const page=await until(()=>webContents.getAllWebContents().find(c=>c.getURL().startsWith(url)));assert.equal(await page.executeJavaScript('typeof require'),'undefined');assert.equal(await page.executeJavaScript('typeof window.zero'),'undefined');const prefs=page.getLastWebPreferences();assert.equal(prefs.sandbox,true);assert.equal(prefs.nodeIntegration,false);assert.equal(prefs.contextIsolation,true);assert.equal(prefs.webSecurity,true);
-const outsider=new BrowserWindow({show:false,webPreferences:{preload:path.join(__dirname,'unauthorized-preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false}});await outsider.loadURL('data:text/html,<title>IPC negative test</title>');assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorized()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedSettings()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedClipboard()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedWorkflowLibrary()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedNetwork()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedSecurity()'),/Untrusted IPC sender/);outsider.destroy();
+const outsider=new BrowserWindow({show:false,webPreferences:{preload:path.join(__dirname,'unauthorized-preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false}});await outsider.loadURL('data:text/html,<title>IPC negative test</title>');assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorized()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedSettings()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedClipboard()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedWorkflowLibrary()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedNetwork()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedSecurity()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedExtension()'),/Untrusted IPC sender/);outsider.destroy();
 diagnosticPage=page;diagnosticWindow=w;
 await w.webContents.executeJavaScript(`window.uiPointerTrace=[];for(const type of ['pointerdown','pointerup','click'])document.addEventListener(type,e=>window.uiPointerTrace.push({type,x:e.clientX,y:e.clientY,target:e.target.id||e.target.tagName}),true)`);
 w.show();w.focus();page.focus();await until(()=>w.isFocused()&&page.isFocused());
@@ -96,6 +96,9 @@ nativeKey('Tab','Return');
 await until(()=>ui('window.zero.getState().then(s=>s.tabs.find(t=>t.id===s.active).scanGeneration>'+generationBeforeCompletion+')'));
 await until(()=>ui('document.querySelector("#element-count")?.textContent.includes("of")&&document.querySelectorAll("#elements code").length>0'));
 await until(()=>ui('document.querySelector(".statusbar").textContent.includes("Completed: page scan")'));
+// Scan generation advances before the native scan resolves. The status bar may
+// still display the previous scan's completion, so wait for the actual lock.
+await until(()=>ui('window.zero.getState().then(s=>{const t=s.tabs.find(t=>t.id===s.active);return t.scanGeneration>'+generationBeforeCompletion+'&&!t.busy;})'));
 const cancelViaTerminal=run('wait "Disabled"');
 await until(async()=> (await run('page title')).code==='BUSY');
 await focusTerminal();nativeKey('ctrl+c');
@@ -444,7 +447,7 @@ assert((await ok('network list')).every(r=>r.method!=='POST'),'Local test must n
 const captured=await ok('network status');assert(captured.count>=5);
 const activeBefore=(await ui('window.zero.getState()')).active;const other=await ok('tab new');assert.equal((await ok('network status')).count,0);await ok('tab close '+other);await ok('tab switch '+activeBefore);
 assert.equal((await ok('network status')).count,captured.count);
-const priv=await ok('tab private');assert.equal((await run('network start')).code,'DENIED');assert.equal((await run('security cookies')).code,'DENIED');await ok('tab close '+priv);await ok('tab switch '+activeBefore);
+const priv=await ok('tab private');assert.equal((await run('network start')).code,'DENIED');assert.equal((await run('security cookies')).code,'DENIED');assert.equal((await run('extension list')).code,'DENIED');assert.equal((await run('extension install zero.table-exporter')).code,'DENIED');await ok('tab close '+priv);await ok('tab switch '+activeBefore);
 await ok('network pause');const beforePause=(await ok('network status')).count;await workflowPage.executeJavaScript("fetch('/network-delay').then(r=>r.text())");assert.equal((await ok('network status')).count,beforePause);
 await ui('document.querySelector("[title=Network]").click()');await until(()=>ui('document.querySelector(".network-workspace tbody")?.rows.length>0'));await screenshot('zero-phase5-network');
 await ui('document.querySelector("[title=Security]").click()');await until(()=>ui('document.querySelector(".security-workspace")?.textContent.includes("Reviewed findings")'));await until(()=>ui('document.querySelectorAll(".security-workspace .finding").length>0'));await screenshot('zero-phase5-security');
@@ -458,7 +461,56 @@ const markdownFile=path.join(profile,'security-report.md'),markdownExport=run('s
 try{await workflowDialog(/Export reviewed security observations/i,markdownFile,true);await until(()=>fs.existsSync(markdownFile));assert((await markdownExport).ok);}catch(e){nativeKey('Escape');await markdownExport.catch(()=>{});throw e;}
 const markdown=fs.readFileSync(markdownFile,'utf8');assert(markdown.startsWith('# Zero Security observations\n'));assert(markdown.includes('Evidence&#58;'));assert(markdown.includes('x&#45;content&#45;type&#45;options&#58; nosniff'));assert(!markdown.includes('const json='));assert(!markdown.includes('fixture-secret-592'));
 assert(fs.readFileSync(reportFile,'utf8').includes('Zero Security observations'));assert(!fs.readFileSync(reportFile,'utf8').includes('fixture-secret-592'));
+// Phase 6: all six bundled declarative packages use real browser handlers.
+const initialExtensions=await ok('extension list');assert.equal(initialExtensions.catalog.length,6);assert.equal(initialExtensions.installed.length,0);
+assert.equal((await run('extension prepare zero.table-exporter')).code,'UNAVAILABLE');
+for(const m of initialExtensions.catalog){
+ const review=await ok('extension install '+m.id);assert.deepEqual(review.manifest.permissions,m.permissions);assert.equal(review.manifest.id,m.id);assert(!(await ok('extension list')).installed.some(x=>x.manifest.id===m.id));
+ const row=await ok(review.command);assert.equal(row.enabled,false);assert.equal((await run(review.command)).code,'DENIED');assert.equal((await run('extension prepare '+m.id)).code,'DENIED');await ok('extension enable '+m.id);
+}
+assert.equal((await run('extension install zero.table-exporter')).code,'DENIED');
+const runExtension=async id=>{const preview=await ok('extension prepare '+id);assert.equal(preview.origin,url);assert(preview.capabilities.length>0);const result=await ok(preview.command);assert.equal(result.status.executionType,'extension');assert.equal(result.status.status,'completed');assert.equal((await run(preview.command)).code,'DENIED');return result;};
+const tableResult=await runExtension('zero.table-exporter');assert(tableResult.outputs.some(o=>o.operation==='extract table'&&o.data.rowCount>=4));const tablePreview=await ok('extension preview zero.table-exporter');assert(tablePreview.rows.some(row=>row.column1==='Alpha'));assert(tablePreview.rows.some(row=>row.column1==='मराठी'));
+await ok('extension filter zero.table-exporter column1 Alpha');await ok('extension sort zero.table-exporter column2 asc');assert.equal((await ok('extension preview zero.table-exporter')).rowCount,1);
+const extensionCSV=path.join(profile,'extension-table.csv'),csvPromise=run('extension export zero.table-exporter csv');
+try{await workflowDialog(/Export dataset/i,extensionCSV,true);await until(()=>fs.existsSync(extensionCSV));assert((await csvPromise).ok);}catch(e){nativeKey('Escape');await csvPromise.catch(()=>{});throw e;}
+assert(fs.readFileSync(extensionCSV,'utf8').includes('Alpha'));assert(!fs.readFileSync(extensionCSV,'utf8').includes('Beta'));
+const linkResult=await runExtension('zero.link-collector');assert(linkResult.outputs.some(o=>o.operation==='data deduplicate'));const linkPreview=await ok('extension preview zero.link-collector');assert.equal(linkPreview.rows.filter(row=>row.text==='Sample data').length,1);assert(linkPreview.rows.every(row=>row.href===url));
+assert.equal((await run('extension export zero.table-exporter json')).code,'UNAVAILABLE');
+const headersExt=await runExtension('zero.header-analyzer');assert(headersExt.outputs[0].data.available);assert(headersExt.outputs[0].data.findings.some(f=>f.evidence==='x-content-type-options: nosniff'));
+const formsExt=await runExtension('zero.form-inspector');assert(formsExt.outputs[0].data.forms.some(f=>f.password));assert.equal((await run('extension export zero.form-inspector json')).ok,false);
+const networkExt=await runExtension('zero.network-summary');assert(networkExt.outputs[0].data.count>0);assert(networkExt.outputs[0].data.encodedBytes>0);assert(!JSON.stringify(networkExt).includes('fixture-secret-592'));
+const auditor=await runExtension('zero.page-auditor');assert.equal(auditor.status.completedSteps,4);assert(auditor.outputs.some(o=>o.operation==='security transport'));
+const staleApproval=await ok('extension prepare zero.page-auditor');await ok('extension disable zero.page-auditor');assert.equal((await run(staleApproval.command)).code,'DENIED');await ok('extension enable zero.page-auditor');
+// Real local file chooser, permission increase review, no installation on preview.
+const localPackage={manifestVersion:1,id:'local.desktop-demo',name:'Local desktop demo',version:'1.0.0',description:'Controlled passive inspection',author:'Local test',category:'developer',appVersion:'0.0.1',permissions:['page.read'],entry:{type:'declarative',steps:Array.from({length:12},()=>({action:'pageInfo'}))}};
+const extensionFile=path.join(profile,'local-extension.json');fs.writeFileSync(extensionFile,JSON.stringify(localPackage));
+async function chooseExtension(command,title){const pending=run(command);try{await workflowDialog(title,extensionFile,false);const result=await pending;assert.equal(result.ok,true,JSON.stringify(result));return result.data;}catch(e){nativeKey('Escape');await pending.catch(()=>{});throw e;}}
+const beforeLocal=(await ok('extension list')).installed.length;
+const cancelInstall=run('extension install');
+await until(()=>/Install Zero extension JSON/i.test(execFileSync('xdotool',['getactivewindow','getwindowname'],{timeout:1000}).toString()));nativeKey('Escape');assert.equal((await cancelInstall).data.cancelled,true);assert.equal((await ok('extension list')).installed.length,beforeLocal);
+fs.writeFileSync(extensionFile,'{"bad":');
+const badInstall=run('extension install');try{await workflowDialog(/Install Zero extension JSON/i,extensionFile,false);assert.equal((await badInstall).code,'INVALID_EXTENSION');}catch(e){nativeKey('Escape');await badInstall.catch(()=>{});throw e;}
+assert.equal((await ok('extension list')).installed.length,beforeLocal);fs.writeFileSync(extensionFile,JSON.stringify(localPackage));
+const installReview=await chooseExtension('extension install',/Install Zero extension JSON/i);assert.deepEqual(installReview.manifest,localPackage);assert(!(await ok('extension list')).installed.some(x=>x.manifest.id===localPackage.id));await ok(installReview.command);await ok('extension enable '+localPackage.id);
+const cancelReview=await ok('extension prepare '+localPackage.id),cancelRun=run(cancelReview.command);
+await until(async()=>{const s=await ok('extension status');return s.status==='running'&&s.operations>=1;});
+assert.equal((await ok('extension stop')).requested,true);assert.equal((await cancelRun).code,'CANCELLED');assert.equal((await ok('extension status')).status,'cancelled');
+const oldApproval=await ok('extension prepare '+localPackage.id);
+const nextPackage={...localPackage,version:'1.1.0',permissions:['page.read','security.read'],entry:{type:'declarative',steps:[{action:'pageInfo'},{action:'forms'}]}};
+fs.writeFileSync(extensionFile,JSON.stringify(nextPackage));
+const updateReview=await chooseExtension('extension update',/Update Zero extension JSON/i);assert.deepEqual(updateReview.added,['security.read']);assert.equal((await ok('extension info '+localPackage.id)).manifest.version,'1.0.0');await ok(updateReview.command);assert.equal((await ok('extension info '+localPackage.id)).enabled,false);assert.equal((await run(oldApproval.command)).code,'DENIED');await ok('extension enable '+localPackage.id);assert.equal((await runExtension(localPackage.id)).status.completedSteps,2);
+assert.equal((await run('extension confirm wrong')).code,'DENIED');
+const freshStore=require('../src/main/extensions/store.cjs').createExtensionStore(profile);assert.equal(freshStore.get(localPackage.id).manifest.version,'1.1.0');
+await ok('extension remove '+localPackage.id);assert.equal((await run('extension info '+localPackage.id)).code,'UNAVAILABLE');
+await ui('document.querySelector("[title=Extensions]").click()');await until(()=>ui('document.querySelectorAll(".extension-workspace .library-row").length===6'));
+await ui('Array.from(document.querySelectorAll(".extension-workspace .library-row")).find(b=>b.textContent.includes("Page Auditor")).click()');
+await ui('Array.from(document.querySelectorAll(".extension-workspace button")).find(b=>b.textContent==="Review run").click()');await until(()=>ui('document.querySelector(".extension-workspace")?.textContent.includes("Explicit approval")'));await screenshot('zero-phase6-extension-approval');
+await ui('Array.from(document.querySelectorAll(".extension-workspace button")).find(b=>b.textContent==="Confirm reviewed action").click()');await until(()=>ui('document.querySelector(".extension-workspace")?.textContent.includes("Result preview")'));await screenshot('zero-phase6-extension-manager');
+const tabApproval=await ok('extension prepare zero.page-auditor');const extTab=await ok('tab new');await ok('open '+url);assert.equal((await run(tabApproval.command)).code,'DENIED');await ok('tab close '+extTab);await ok('tab switch '+activeBefore);assert.equal((await run(tabApproval.command)).code,'DENIED');
 await ui('document.querySelector("[title=Browser]").click()');await until(()=>w.contentView.children.find(v=>v.webContents===workflowPage)?.getBounds().width>0);
+const detachApproval=await ok('extension prepare zero.page-auditor');workflowPage.debugger.detach();assert.equal((await run(detachApproval.command)).code,'DENIED');
+console.log('Phase 6 six real built-in extensions, local native install/update, permission review, cancellation, tab scope, export and manager UI verified');
 await ok('network start');workflowPage.debugger.detach();await until(async()=> (await ok('network status')).mode==='stopped');await ok('network start');await ok('network stop');console.log('Phase 5 native network capture, redirects, failure, redaction, tab privacy, passive findings, authorized markers and report exports verified');
 await ok('network start'); // Teardown must dispose active capture as well.
 await ok('page watch start');
