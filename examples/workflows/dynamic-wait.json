@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "name": "dynamic-wait",
+  "origin": "http://127.0.0.1:8000",
+  "steps": [
+    {
+      "action": "open",
+      "url": "http://127.0.0.1:8000/advanced.html"
+    },
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "name": "Insert delayed"
+      }
+    },
+    {
+      "action": "waitVisible",
+      "target": {
+        "role": "button",
+        "name": "Delayed control"
+      },
+      "timeoutMs": 5000
+    }
+  ]
+}

@@ -8,3 +8,10 @@ Phase 2.2 candidate: typed React renderer and xterm terminal; modular trusted IP
 
 ## Phase 3 candidate
 Advanced discovery and interactions, bounded dynamic monitoring, frame context, semantic role/name targeting, structured extraction and native save exports. Remaining validation: full current-head CI, native export dialogs, broader UI/monitor races, closed shadow roots and cross-origin frames (unsupported), hard recovery for unresponsive debugger calls and independent security review. Do not merge if mandatory checks are unresolved. Workflows, scripting, AI and extensions remain future phases.
+
+## Phase 4
+
+Declarative workflows first: strict plan, shared gateway, local library/editor, opt-in recorder, foreground operations and bounded conditions/assertions. Phase 3 gate verified and merged. See docs/phase-4.md for CI. Remaining: defensible executable JS isolation, script editor/library, richer recording and same-origin frame workflows; do not enable until independently tested.
+
+## Phase 4.1
+Stabilize native import, orderly shutdown, runtime parameters and reviewable approval. Local script drafts and future host-call schema exist; executable JS, verified resource isolation and full maintained IDE remain gated by ADR 0001. Phase 5 remains deferred.

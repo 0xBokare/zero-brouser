@@ -3,8 +3,8 @@ const {commandSchema,boundsSchema,settingsSchema,libraryActionSchema,copySchema}
 const {clampBounds}=require('../browser/viewport.cjs');
 function isTrustedSender(contents,event){return !!event&&event.sender===contents&&event.senderFrame===contents.mainFrame;}
 /** All local renderer requests cross this fixed, sender-and-frame-checked API. */
-function registerIpc({ipcMain,win,clipboard,store,registry,executor,tabs,current,snapshot,state,hasActive,applyBounds}){
-  const trusted=e=>isTrustedSender(win.webContents,e);
+function registerIpc({ipcMain,win,clipboard,store,registry,executor,tabs,current,snapshot,state,hasActive,applyBounds,isClosing=()=>false}){
+  const trusted=e=>!isClosing()&&isTrustedSender(win.webContents,e);
   function requireTrusted(e){if(!trusted(e))throw Error('Untrusted IPC sender');}
   ipcMain.handle('zero:command',async(e,line)=>{requireTrusted(e);const t=current();const parsed=commandSchema.safeParse(line);if(!parsed.success)return {ok:false,code:'INVALID_INPUT',message:'Invalid command payload',operationId:require('node:crypto').randomUUID(),tabId:t.id,documentId:t.refs.document,scanGeneration:t.refs.generation,durationMs:0};const pending=executor.run(t,parsed.data);state();try{return await pending;}finally{state();}});
   ipcMain.handle('zero:get-state',e=>{requireTrusted(e);return snapshot();});

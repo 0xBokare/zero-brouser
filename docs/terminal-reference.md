@@ -51,3 +51,22 @@ Wait timeout is optional (default 10000 ms, allowed 100–30000); legacy wait <r
 Recovery validation update: the GTK message box path stalled in CI runs 49534808901 and 49534816151 after 31/31 unit tests and native export assertions. Recovery now returns an explicit one-use confirmation command valid for 60 seconds, scoped to the current tab/document. Stop, navigation, or a tab switch revokes it. Invalid confirmation does not destroy the target. The old target is detached and must be destroyed before a new target is created. Latest desktop and packaging verification required.
 
 Recovery privacy: confirmed destruction precedes clearing the discarded in-memory session via Electron's documented clearData, clearAuthCache and closeAllConnections APIs (https://www.electronjs.org/docs/latest/api/session). A persistent session is never purged by recovery. Private cleanup must complete before a fresh isolated private target is created; if cleanup fails, recovery is blocked and the application must be closed. The desktop regression seeds dummy cookies into isolated private and persistent sessions, then verifies the old private cookie is cleared and persistent data remains. Stop before disposal prevents it; stop after dispatch cannot undo the close, and the result reports cancelRequested. Tab switches and closure commands are rejected during disposal. A failed destruction or cleanup is quarantined. Final desktop validation pending.
+
+## Phase 4
+
+    workflow list
+    workflow validate <id>
+    workflow prepare <id>
+    workflow run <id> <approval-token>
+    workflow status
+    workflow stop
+    record start
+    record pause
+    record resume
+    record stop
+    record discard
+
+Use the returned approval command only after reviewing the saved definition and preview. Workflow JSON editing/import/export is in Workflows. Script commands are intentionally unavailable. Phase 3 recovery is now verified; see docs/phase-3.md and Phase 4 notes.
+
+## Phase 4.1
+workflow prepare <id> ["<runtime parameter JSON>"] accepts explicit values; prefer the masked editor inputs and do not enter credentials. script list, script validate <id>, script status and script stop report local draft/runtime status. script prepare and script run reject execution until runtime isolation is established.

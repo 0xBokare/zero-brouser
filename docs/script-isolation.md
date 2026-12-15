@@ -1,0 +1,6 @@
+# Script isolation decision
+
+Do not execute imported or user-authored JavaScript in Electron, Node vm, renderer, worker or CDP. A separate process alone would not establish an adequate boundary. A future embedded runtime must establish memory/fuel/deadline limits, termination, restricted host bindings, IPC validation, no ambient filesystem/network/environment access, no browser credentials, no raw CDP, and independent adversarial tests. No runtime dependency or CSP exception was added here. The current bounded data-only interpreter is not a JS sandbox; infinite-loop and arbitrary-script memory-isolation tests are not applicable because executable scripts are disabled. Chromium remains sandboxed separately.
+
+## Phase 4.1 architecture decision
+See [ADR 0001](adr-0001-script-runtime.md). QuickJS-WASM 0.32.0 has an open upstream OOM use-after-free report (#285); no patched compatible runtime has been verified here. The application does not execute user code. vm.Script is used only to compile syntax, never to create or run a guest context. The host-call contract prototype validates a limited message shape, capability and origin but is not wired to a runtime. No resource-limit or host-isolation guarantees for executable scripts are claimed.

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "name": "shadow",
+  "origin": "http://127.0.0.1:8000",
+  "steps": [
+    {
+      "action": "open",
+      "url": "http://127.0.0.1:8000/advanced.html"
+    },
+    {
+      "action": "waitVisible",
+      "target": {
+        "role": "button",
+        "name": "Nested shadow"
+      },
+      "timeoutMs": 5000
+    },
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "name": "Nested shadow"
+      }
+    }
+  ]
+}

@@ -22,6 +22,8 @@ async function physicalProbe(){
   console.log('PHYSICAL_POINTER_DIAGNOSTICS',JSON.stringify({x,y,...data}));
   fs.writeFileSync(path.join(process.cwd(),'test-diagnostics','physical-pointer.json'),JSON.stringify({x,y,...data},null,2));
 }
+let testTeardownReady=false;
+app.on('before-quit',e=>{if(!testTeardownReady)e.preventDefault();});
 const watchdog=setTimeout(()=>{console.error('Desktop watchdog timed out');app.exit(1);},180000);
 async function main(){await new Promise(r=>server.listen(0,'127.0.0.1',r));require('../src/main.cjs').authorizeFixture('http://127.0.0.1:'+server.address().port);await app.whenReady();const w=await until(()=>BrowserWindow.getAllWindows()[0]);await until(()=>w.webContents.executeJavaScript('Boolean(window.zero && document.querySelector("#tabs button"))').catch(()=>false));
 assert(await w.webContents.executeJavaScript('Boolean(document.querySelector("[data-renderer=react]")&&document.querySelector(".xterm"))'),'React and xterm must be mounted');
@@ -48,7 +50,7 @@ async function viewMatches(){
 }
 const run=line=>w.webContents.executeJavaScript('window.zero.command('+JSON.stringify(line)+')');const ok=async line=>{const r=await run(line);assert.equal(r.ok,true,JSON.stringify(r));return r.data;};const url='http://127.0.0.1:'+server.address().port;
 await ok('open '+url);assert.equal(await ok('page title'),'Zero local demo');const page=await until(()=>webContents.getAllWebContents().find(c=>c.getURL().startsWith(url)));assert.equal(await page.executeJavaScript('typeof require'),'undefined');assert.equal(await page.executeJavaScript('typeof window.zero'),'undefined');const prefs=page.getLastWebPreferences();assert.equal(prefs.sandbox,true);assert.equal(prefs.nodeIntegration,false);assert.equal(prefs.contextIsolation,true);assert.equal(prefs.webSecurity,true);
-const outsider=new BrowserWindow({show:false,webPreferences:{preload:path.join(__dirname,'unauthorized-preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false}});await outsider.loadURL('data:text/html,<title>IPC negative test</title>');assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorized()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedSettings()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedClipboard()'),/Untrusted IPC sender/);outsider.destroy();
+const outsider=new BrowserWindow({show:false,webPreferences:{preload:path.join(__dirname,'unauthorized-preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false}});await outsider.loadURL('data:text/html,<title>IPC negative test</title>');assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorized()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedSettings()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedClipboard()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedWorkflowLibrary()'),/Untrusted IPC sender/);outsider.destroy();
 diagnosticPage=page;diagnosticWindow=w;
 await w.webContents.executeJavaScript(`window.uiPointerTrace=[];for(const type of ['pointerdown','pointerup','click'])document.addEventListener(type,e=>window.uiPointerTrace.push({type,x:e.clientX,y:e.clientY,target:e.target.id||e.target.tagName}),true)`);
 w.show();w.focus();page.focus();await until(()=>w.isFocused()&&page.isFocused());
@@ -276,6 +278,165 @@ assert.equal((await oldPrivateSession.cookies.get({name:'zero_private_recovery_f
 assert.equal((await freshPrivate.session.cookies.get({name:'zero_private_recovery_fixture'})).length,0);
 assert.equal((await normalRecoverySession.cookies.get({name:'zero_persistent_recovery_fixture'})).length,1,'Recovery must never purge persistent session');
 console.log('Private recovery disposal, cookie purge and persistent-session preservation verified');
+assert.equal(await ui('window.zero.workflowLibrary({action:"list"}).then(()=>false,()=>true)'),true,'Private tab cannot access workflow library');
+await ok('tab switch '+recovered.data.newTabId);
+const flow={version:1,name:'Phase 4 local fixture',origin:url,steps:[{action:'open',url},{action:'fill',target:{role:'textbox',name:'Name'},value:'Workflow sample'},{action:'click',target:{role:'button',name:'Submit'}},{action:'waitText',value:'Submitted',timeoutMs:4000}]};
+const savedFlow=await ui('window.zero.workflowLibrary('+JSON.stringify({action:'save',id:null,workflow:flow})+')');
+assert((await ok('workflow list')).some(x=>x.id===savedFlow.id));assert.equal((await ok('workflow validate '+savedFlow.id)).operationCount,6);
+assert.equal((await run('workflow run '+savedFlow.id+' invalid')).code,'DENIED');
+const preparedFlow=await ok('workflow prepare '+savedFlow.id);assert(preparedFlow.approvalRequired);
+const executedFlow=await run(preparedFlow.command);assert.equal(executedFlow.ok,true,JSON.stringify(executedFlow));assert.equal(executedFlow.data.completedSteps,4);
+const workflowPage=w.contentView.children.find(v=>v.webContents&&!v.webContents.isDestroyed()&&v.webContents.getURL().startsWith(url)&&v.webContents.session.isPersistent())?.webContents;
+assert(workflowPage,'Workflow rendered actual local webpage');assert.equal(await workflowPage.executeJavaScript('document.querySelector("#result").textContent'),'Submitted');
+assert.equal((await ok('workflow status')).status,'completed');assert.equal((await run(preparedFlow.command)).code,'DENIED');
+const waitFlow={...flow,name:'Cancellation fixture',steps:[{action:'waitText',value:'Never appears',timeoutMs:15000}]};
+const waitSaved=await ui('window.zero.workflowLibrary('+JSON.stringify({action:'save',id:null,workflow:waitFlow})+')');
+const waitPrepared=await ok('workflow prepare '+waitSaved.id);const pendingWorkflow=run(waitPrepared.command);
+await until(async()=> (await ok('workflow status')).status==='running');
+await ok('workflow stop');assert.equal((await pendingWorkflow).code,'CANCELLED');
+assert.equal((await ok('workflow status')).status,'cancelled');
+await ui('document.querySelector("[title=Settings]").click()');await until(()=>w.contentView.children.find(v=>v.webContents===workflowPage)?.getBounds().width===0);
+assert.equal((await run('workflow prepare '+savedFlow.id)).code,'DENIED');
+await ui('document.querySelector("[title=Browser]").click()');await until(()=>w.contentView.children.find(v=>v.webContents===workflowPage)?.getBounds().width>0);
+console.log('Phase 4 workflow real form replay, cancellation, private and hidden scope verified');
+await ui('document.querySelector("[title=Workflows]").click()');
+await until(()=>ui('Boolean(document.querySelector(".workflow-editor"))'));
+await until(()=>ui('Array.from(document.querySelectorAll(".workflow-workspace .library-row")).some(b=>b.textContent.includes("Phase 4 local fixture"))'));
+await ui('Array.from(document.querySelectorAll(".workflow-workspace .library-row")).find(b=>b.textContent.includes("Phase 4 local fixture")).click()');
+await until(()=>ui('document.querySelector(".workflow-editor").value.includes("Phase 4 local fixture")'));
+await screenshot('zero-phase4-workflows');
+await ui('Array.from(document.querySelectorAll(".workflow-workspace button")).find(b=>b.textContent==="Prepare run").click()');
+await until(()=>ui('Boolean(document.querySelector(".operation-compact button.primary"))'));
+await screenshot('zero-phase4-approval');
+await ui('Array.from(document.querySelectorAll("button")).find(b=>b.textContent==="Run approved workflow").click()');
+await until(()=>ui('window.zero.getState().then(s=>s.tabs.find(t=>t.id===s.active)?.workflowStatus?.status==="completed")'));
+await until(()=>ui('document.querySelector(".operation-compact")?.textContent.includes("COMPLETED")'));
+await screenshot('zero-phase4-operations');
+console.log('Workflow editor and explicit UI approval replay verified');
+await ok('record start');
+await until(()=>ui('document.querySelector(".recorder-strip")?.textContent.includes("RECORDING")'));
+async function manualClick(selector){
+ const rect=await workflowPage.executeJavaScript('document.querySelector('+JSON.stringify(selector)+').getBoundingClientRect().toJSON()');
+ const view=w.contentView.children.find(v=>v.webContents===workflowPage);assert(view);
+ const b=w.getContentBounds(),v=view.getBounds();
+ execFileSync('xdotool',['mousemove',String(Math.round(b.x+v.x+rect.x+rect.width/2)),String(Math.round(b.y+v.y+rect.y+rect.height/2)),'click','1'],{timeout:3000});
+}
+await manualClick('#name');nativeKey('ctrl+a');execFileSync('xdotool',['type','--clearmodifiers','Recorder sample value'],{timeout:3000});
+await manualClick('#password');execFileSync('xdotool',['type','--clearmodifiers','dummy-secret-927'],{timeout:3000});
+await manualClick('#remember');await manualClick('#submit');
+await until(()=>ui('window.zero.getState().then(s=>s.tabs.find(t=>t.id===s.active)?.recorderStatus?.steps>=4)'));
+const recording=await ok('record stop');assert(recording.workflow.steps.some(s=>s.action==='click'&&s.target.name==='Submit'));
+assert(recording.workflow.steps.some(s=>s.action==='fill'&&s.value==='REPLACE_WITH_NON_SECRET_VALUE'));
+assert(recording.workflow.steps.some(s=>['check','uncheck'].includes(s.action)));
+assert(!JSON.stringify(recording).includes('dummy-secret-927'));assert(!JSON.stringify(recording).includes('Recorder sample value'));assert(!JSON.stringify(recording).includes('Password'));
+await ui('document.querySelector("[title=Workflows]").click()');await until(()=>ui('Boolean(document.querySelector(".workflow-editor"))'));
+await ui('Array.from(document.querySelectorAll(".workflow-workspace button")).find(b=>b.textContent==="Load recording draft").click()');
+await until(()=>ui('document.querySelector(".workflow-editor").value.includes("REPLACE_WITH_NON_SECRET_VALUE")'));
+await screenshot('zero-phase4-recording');
+console.log('Opt-in manual recording and sensitive value exclusion verified');
+await ui('document.querySelector("[title=Browser]").click()');await until(()=>w.contentView.children.find(v=>v.webContents===workflowPage)?.getBounds().width>0);
+await ok('record discard');
+const dataFlow={version:1,name:'Bounded data fixture',origin:url,steps:[{action:'extract',kind:'table'},{action:'dataFilter',column:'column1',value:'Demo'},{action:'forEachRow',column:'column2',contains:'10',maxRows:3},{action:'ifText',value:'Registration',timeoutMs:1000,then:[{action:'assertText',value:'Demo'}],otherwise:[{action:'assertText',value:'Never appears'}]}]};
+const dataSaved=await ui('window.zero.workflowLibrary('+JSON.stringify({action:'save',id:null,workflow:dataFlow})+')');
+const dataPrepared=await ok('workflow prepare '+dataSaved.id),dataResult=await run(dataPrepared.command);
+assert.equal(dataResult.ok,true,JSON.stringify(dataResult));assert.equal(dataResult.data.completedSteps,4);assert(dataResult.data.events.some(e=>e.status==='then'));
+console.log('Native workflow conditional branch and bounded dataset assertion verified');
+const revokedApproval=await ok('workflow prepare '+dataSaved.id);
+await ui('document.querySelector("[title=Settings]").click()');
+await until(()=>w.contentView.children.find(v=>v.webContents===workflowPage)?.getBounds().width===0);
+await ui('document.querySelector("[title=Browser]").click()');
+await until(()=>w.contentView.children.find(v=>v.webContents===workflowPage)?.getBounds().width>0);
+assert.equal((await run(revokedApproval.command)).code,'DENIED','Hidden workspace revokes approval');
+const workflowFile=path.join(profile,'phase4-workflow.json');
+async function workflowDialog(title,file,save){
+ await until(()=>{try{return title.test(execFileSync('xdotool',['getactivewindow','getwindowname'],{timeout:1000}).toString());}catch{return false;}});
+ nativeKey('ctrl+l','ctrl+a');
+ execFileSync('xdotool',['type','--clearmodifiers',file],{timeout:3000});
+ if(save){
+  const id=execFileSync('xdotool',['getactivewindow'],{timeout:1000}).toString().trim();
+  const geometry=execFileSync('xdotool',['getwindowgeometry','--shell',id],{timeout:1000}).toString();
+  const width=Number(/WIDTH=(\d+)/.exec(geometry)?.[1]),height=Number(/HEIGHT=(\d+)/.exec(geometry)?.[1]);
+  assert(width>100&&height>100);
+  execFileSync('xdotool',['mousemove','--window',id,String(width-50),String(height-25),'click','1'],{timeout:3000});
+ }else{
+  // GTK open dialog: explicit visible Open/Import confirmation, not Return in location entry.
+  await delay(250);
+  const id=execFileSync('xdotool',['getactivewindow'],{timeout:1000}).toString().trim();
+  const geometry=execFileSync('xdotool',['getwindowgeometry','--shell',id],{timeout:1000}).toString();
+  const width=Number(/WIDTH=(\d+)/.exec(geometry)?.[1]),height=Number(/HEIGHT=(\d+)/.exec(geometry)?.[1]);
+  assert(width>100&&height>100);await screenshot('zero-workflow-import-dialog');
+  execFileSync('xdotool',['mousemove','--window',id,String(width-50),String(height-25),'click','1'],{timeout:3000});
+ }
+}
+const exportWorkflow=ui('window.zero.workflowLibrary('+JSON.stringify({action:'export',id:dataSaved.id})+')');
+try{await workflowDialog(/Export workflow definition/i,workflowFile,true);await until(()=>fs.existsSync(workflowFile));assert.equal(await exportWorkflow,true);}catch(e){nativeKey('Escape');await exportWorkflow.catch(()=>{});throw e;}
+assert.deepEqual(JSON.parse(fs.readFileSync(workflowFile,'utf8')),dataFlow);
+const priorWorkflowStatus=await ok('workflow status');
+const importWorkflow=ui('window.zero.workflowLibrary({action:"import"})');
+let importedWorkflow;
+try{await workflowDialog(/Import workflow JSON/i,workflowFile,false);importedWorkflow=await importWorkflow;}catch(e){nativeKey('Escape');await importWorkflow.catch(()=>{});throw e;}
+assert(importedWorkflow?.id&&importedWorkflow.id!==dataSaved.id,'Native import must return a distinct persisted workflow');
+assert.deepEqual(importedWorkflow.workflow,dataFlow);
+assert.equal((await ok('workflow status')).operationId,priorWorkflowStatus.operationId,'Import must not execute');
+assert.deepEqual(require('../src/main/settings/workflow-store.cjs').createWorkflowStore(profile).get(importedWorkflow.id),dataFlow);
+const beforeImport=await ok('workflow list');
+const cancelledImport=ui('window.zero.workflowLibrary({action:"import"})');
+await until(()=>/Import workflow JSON/i.test(execFileSync('xdotool',['getactivewindow','getwindowname'],{timeout:1000}).toString()));
+nativeKey('Escape');assert.equal(await cancelledImport,null);assert.deepEqual(await ok('workflow list'),beforeImport);
+console.log('Native workflow export/import round trip, persistence reopen, cancellation and hidden approval revocation verified');
+const paramDefinition={version:1,name:'Parameter fixture',origin:url,steps:[{action:'fill',target:{role:'textbox',name:'Name'},valueFrom:'customerName'}]};
+const paramRow=await ui('window.zero.workflowLibrary('+JSON.stringify({action:'save',id:null,workflow:paramDefinition})+')');
+assert.equal((await run('workflow prepare '+paramRow.id)).code,'INVALID_ARGUMENTS');
+const parameterValue='Runtime sample "quoted"';
+const paramApproval=await ok('workflow prepare '+paramRow.id+' '+JSON.stringify(JSON.stringify({customerName:parameterValue})));
+assert(!JSON.stringify(paramApproval).includes(parameterValue));assert(paramApproval.steps[0].includes('textbox / Name'));
+await ok(paramApproval.command);
+assert.equal(await workflowPage.executeJavaScript('document.querySelector("#name").value'),parameterValue);
+assert(!JSON.stringify(await ok('workflow status')).includes(parameterValue));
+assert(!fs.readFileSync(path.join(profile,'zero-workflows.json'),'utf8').includes(parameterValue));
+console.log('Native runtime parameter substitution and redaction verified');
+const beforeInvalid=await ok('workflow list');
+for(const [name,content] of [['malformed.json','{"broken":'],['oversized.json',' '.repeat(65537)]]){
+ const file=path.join(profile,name);fs.writeFileSync(file,content);
+ const pending=ui('window.zero.workflowLibrary({action:"import"}).then(()=>false,()=>true)');
+ try{await workflowDialog(/Import workflow JSON/i,file,false);assert.equal(await pending,true,'Reject '+name);}catch(e){nativeKey('Escape');await pending.catch(()=>{});throw e;}
+ assert.deepEqual(await ok('workflow list'),beforeInvalid);
+}
+const reopened=execFileSync('node',['-e','const s=require("./src/main/settings/workflow-store.cjs").createWorkflowStore(process.argv[1]);process.stdout.write(JSON.stringify(s.get(process.argv[2])))',profile,importedWorkflow.id],{cwd:process.cwd(),timeout:5000}).toString();
+assert.deepEqual(JSON.parse(reopened),dataFlow,'Fresh process must reopen imported definition');
+console.log('Native malformed/oversized import rejection and fresh-process persistence verified');
+const scriptDraft={version:1,name:'Desktop script draft',origin:url,source:'process.exit(42); while(true){}'};
+const scriptFile=path.join(profile,'script-draft.json');fs.writeFileSync(scriptFile,JSON.stringify(scriptDraft));
+const importScript=ui('window.zero.scriptLibrary({action:"import"})');
+let savedScript;
+try{await workflowDialog(/Import Zero Script draft JSON/i,scriptFile,false);savedScript=await importScript;}catch(e){nativeKey('Escape');await importScript.catch(()=>{});throw e;}
+assert(savedScript?.id);assert.deepEqual(savedScript.script,scriptDraft);
+assert((await ok('script list')).some(x=>x.id===savedScript.id));assert.equal((await ok('script validate '+savedScript.id)).valid,true);
+assert.equal((await run('script run '+savedScript.id)).code,'UNAVAILABLE');
+assert.equal((await ok('script status')).executionEnabled,false);
+assert.equal((await run('script prepare '+savedScript.id)).code,'UNAVAILABLE');
+await ui('document.querySelector("[title=Scripts]").click()');
+await until(()=>ui('Boolean(document.querySelector(".workflow-editor"))'));
+await until(()=>ui('Array.from(document.querySelectorAll(".workflow-workspace .library-row")).some(b=>b.textContent.includes("Desktop script draft"))'));
+await screenshot('zero-phase41-script-drafts');
+await ui('document.querySelector("[title=Browser]").click()');
+await until(()=>w.contentView.children.find(v=>v.webContents===workflowPage)?.getBounds().width>0);
+console.log('Script draft library, compile-only validation and disabled execution verified');
+await ok('page watch start');
+const pendingAtShutdown=run('wait text "Never appears during shutdown" 15000').catch(()=>null);
+await until(async()=> (await run('page title')).code==='BUSY');
+console.log('Shutdown regression armed with active watch and pending wait');
+void pendingAtShutdown;
+
 console.log('Phase 3 native shadow, frame, keyboard, watch, waits, datasets and guards verified');
 console.log('Desktop integration assertions passed');}
-main().then(()=>{clearTimeout(watchdog);server.close();app.exit(0);},async e=>{console.error(e);await diagnostics().catch(console.error);await physicalProbe().catch(console.error);clearTimeout(watchdog);server.close();app.exit(1);});
+main().then(async()=>{
+ console.log('TEST_SHUTDOWN begin',webContents.getAllWebContents().length);
+ const win=BrowserWindow.getAllWindows()[0];assert(win);
+ const closed=new Promise(resolve=>win.once('closed',resolve));
+ win.close();await closed;
+ assert.equal(webContents.getAllWebContents().filter(c=>!c.isDestroyed()).length,0,'All WebContents must be destroyed');
+ server.closeAllConnections();await new Promise(resolve=>server.close(resolve));
+ console.log('TEST_SHUTDOWN fixture-closed');testTeardownReady=true;clearTimeout(watchdog);app.quit();
+ // window-all-closed triggers normal app.quit, no forced success exit.
+}).catch(async e=>{console.error(e);await diagnostics().catch(console.error);await physicalProbe().catch(console.error);clearTimeout(watchdog);server.close();app.exit(1);});

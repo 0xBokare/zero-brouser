@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "name": "table-assertion",
+  "origin": "http://127.0.0.1:8000",
+  "steps": [
+    {
+      "action": "open",
+      "url": "http://127.0.0.1:8000/index.html"
+    },
+    {
+      "action": "extract",
+      "kind": "table"
+    },
+    {
+      "action": "dataFilter",
+      "column": "column1",
+      "value": "Demo"
+    },
+    {
+      "action": "forEachRow",
+      "column": "column2",
+      "contains": "10",
+      "maxRows": 3
+    },
+    {
+      "action": "ifText",
+      "value": "Registration",
+      "then": [
+        {
+          "action": "assertText",
+          "value": "Demo"
+        }
+      ],
+      "otherwise": [
+        {
+          "action": "assertText",
+          "value": "Never appears"
+        }
+      ]
+    }
+  ]
+}

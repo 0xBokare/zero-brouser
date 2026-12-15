@@ -16,7 +16,7 @@ class Registry {
   add(name,min,max,handler,options={}) {
     const item={name,min,max,handler,description:options.description||name,example:options.example||name,
       capabilities:options.capabilities||['browser.control'],timeout:options.timeout||15000,
-      output:'json',sensitive:options.sensitive||false,aliases:options.aliases||[],recovery:options.recovery===true};
+      output:'json',sensitive:options.sensitive||false,aliases:options.aliases||[],recovery:options.recovery===true,interrupt:options.interrupt===true,observation:options.observation===true};
     for(const key of [name,...item.aliases]){
       if(this.commands.has(key))throw Error('Duplicate command');
       this.commands.set(key,item);
@@ -49,17 +49,26 @@ class Executor {
   constructor(registry,authorize=()=>true){this.registry=registry;this.authorize=authorize;this.jobs=new Map();this.recoveries=new Map();}
   abort(tab,{navigation=false}={}) {
     const job=this.jobs.get(tab.id);
-    if(!job||navigation&&['open','back','forward','reload'].includes(job.name))return false;
+    if(!job||navigation&&(['open','back','forward','reload'].includes(job.name)||job.name==='workflow run'&&job.allowNavigation))return false;
     job.controller.abort();
-    if(job.name==='open'&&tab.view?.webContents&&!tab.view.webContents.isDestroyed?.()&&!tab.view.webContents.isCrashed?.())tab.view.webContents.stop();
+    if((job.name==='open'||job.allowNavigation)&&tab.view?.webContents&&!tab.view.webContents.isDestroyed?.()&&!tab.view.webContents.isCrashed?.())tab.view.webContents.stop();
     return true;
   }
   stop(tab) {
-    tab.recoveryChallenge=null;const recovery=this.recoveries.get(tab.id);if(recovery)recovery.abort();
+    tab.recoveryChallenge=null;tab.workflowChallenge=null;const recovery=this.recoveries.get(tab.id);if(recovery)recovery.abort();
     const job=this.jobs.get(tab.id);
     if(job)this.abort(tab);
     else if(!recovery&&!tab.retiring&&tab.view?.webContents&&!tab.view.webContents.isDestroyed?.()&&!tab.view.webContents.isCrashed?.()&&tab.view.webContents.isLoading())tab.view.webContents.stop();
     return {requested:Boolean(job||recovery),message:recovery?'Recovery cancellation requested; dispatched destruction cannot be reversed':job?'Cancellation requested; tab remains locked until pending calls drain':'No active operation'};
+  }
+  async invoke(tab,name,args,signal,allowed){
+    guard(signal);
+    const entry=this.registry.commands.get(name);
+    if(!entry||entry.name!==name||entry.recovery||entry.interrupt||entry.observation||!Array.isArray(args)||args.length<entry.min||args.length>entry.max||args.some(a=>typeof a!=='string'||a.length>4096))
+      throw new CommandError('INVALID_ARGUMENTS','Unsupported registered operation');
+    if(!this.authorize(entry.capabilities,tab)||allowed&&!entry.capabilities.every(c=>allowed.includes(c)))
+      throw new CommandError('DENIED','Capability denied');
+    const data=await entry.handler(tab,args,signal);guard(signal);return data;
   }
   async run(tab,line) {
     const start=Date.now(),operationId=randomUUID(),documentId=tab.refs?.document;
@@ -68,7 +77,8 @@ class Executor {
     try{
       const {entry,args}=this.registry.match(line);command=entry.name;
       if(!this.authorize(entry.capabilities,tab))throw new CommandError('DENIED','Capability denied');
-      if(entry.name==='stop')return result({ok:true,data:this.stop(tab),message:'Stop request processed'});
+      if(entry.name==='stop'||entry.interrupt)return result({ok:true,data:this.stop(tab),message:'Stop request processed'});
+      if(entry.observation)return result({ok:true,data:await entry.handler(tab,args,new AbortController().signal),message:'Completed'});
       const existing=this.jobs.get(tab.id);
       if(this.recoveries.has(tab.id))throw new CommandError('BUSY','Target recovery is in progress');
       if(tab.retiring)throw new CommandError('RECOVERY_BLOCKED','Target quarantined; close the application');
@@ -84,7 +94,7 @@ class Executor {
       job={controller,name:entry.name,timedOut:false};
       this.jobs.set(tab.id,job);
       timer=setTimeout(()=>{job.timedOut=true;this.abort(tab);},entry.timeout);
-      const data=await entry.handler(tab,args,controller.signal);
+      const data=await this.invoke(tab,entry.name,args,controller.signal);
       guard(controller.signal);
       return result({ok:true,data,message:'Completed'});
     }catch(e){

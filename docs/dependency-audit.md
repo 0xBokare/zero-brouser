@@ -25,3 +25,6 @@ Candidate resolution [49523347610](https://github.com/0xBokare/zero-brouser/acti
 
 ## Phase 3 candidate
 No new dependencies or lockfile modifications. Existing audited Electron 45.7.0, builder 26.18.0, React/Vite/Tailwind/xterm and Zod versions retained. CI continues collecting full and production-only audit JSON. Existing 12 development/build-chain findings require compatible remediation; no force-fix. Renderer bundles and Chromium are outside the production-only npm count. See latest CI diagnostic artifact for the current report.
+
+## Phase 4.1 review
+CI 49552916843 reports 12 entries (11 moderate, 1 high). High node-tar advisories require >=8.0.2; glob <=14.0.5 and minimatch <=11.0.7 affect electron-builder transitive packages. Audit proposes electron-builder 24.13.3 (semver-major downgrade) for several entries; this is not a verified compatible replacement for 26.18.0. Compatible tar/packager resolution, trusted archive extraction, and full sandbox-preserving packaging regression are required before accepting lock changes. No forced remediation, no new runtime/editor dependencies, no production-only audit claim about renderer or Chromium.

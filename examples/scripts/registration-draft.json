@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "name": "Registration script draft (not executable)",
+  "origin": "http://127.0.0.1:8000",
+  "source": "await zero.browser.open(\"http://127.0.0.1:8000/\");\nawait zero.page.waitVisible({role:\"textbox\",name:\"Name\"});\nawait zero.page.fill({role:\"textbox\",name:\"Name\"}, \"Example User\");\nawait zero.page.click({role:\"button\",name:\"Submit\"});\nawait zero.page.waitForText(\"Submitted\");\n"
+}

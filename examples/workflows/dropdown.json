@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "name": "dropdown",
+  "origin": "http://127.0.0.1:8000",
+  "steps": [
+    {
+      "action": "open",
+      "url": "http://127.0.0.1:8000/advanced.html"
+    },
+    {
+      "action": "select",
+      "target": {
+        "role": "combobox",
+        "name": "Advanced country"
+      },
+      "value": "Japan"
+    }
+  ]
+}

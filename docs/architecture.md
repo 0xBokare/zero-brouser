@@ -25,3 +25,7 @@ Local renderer never loads a Vite dev server. Results carry operation, tab, docu
 - src/core/extraction.cjs and datasets.cjs: bounded fixed extraction, per-tab in-memory transform and serialization; privileged main owns native save dialogs and filesystem writes.
 - src/shared/element-filter.mjs: shared filtering, used by trusted command code and React inspector; TypeScript schemas validate frame, watch, snapshot and element results. React maintains identity-checked inspector state and an opt-in auto-refresh effect.
 - xterm keeps untrusted output sanitized and uses registry-backed command/reference/frame/key completion. Main and native core remain CommonJS; no arbitrary execution interfaces.
+
+## Phase 4 declarative path
+
+Workflow editor / terminal → restricted sender-validated IPC → strict schema and saved-definition digest → explicit approval → workflow gateway → shared Executor.invoke and command registry → existing native Chromium engine. Recorder uses isolated-world event bindings with metadata-only capture and main-process screening. Operations state is published per tab. Library persists in a fixed local JSON file; scripts workspace is informational only.

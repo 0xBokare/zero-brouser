@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "name": "local-form",
+  "origin": "http://127.0.0.1:8000",
+  "steps": [
+    {
+      "action": "open",
+      "url": "http://127.0.0.1:8000/index.html"
+    },
+    {
+      "action": "fill",
+      "target": {
+        "role": "textbox",
+        "name": "Name"
+      },
+      "value": "Example User"
+    },
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "name": "Submit"
+      }
+    },
+    {
+      "action": "waitText",
+      "value": "Submitted",
+      "timeoutMs": 4000
+    }
+  ]
+}

@@ -24,3 +24,9 @@
 - Shared filters, frame chooser, paginated inspector, editable terminal buffer and frame/key completion.
 - Per-tab bounded data transforms, native JSON/CSV save dialogs and CSV formula mitigation.
 - New controlled local advanced fixtures and regression tests. Final CI evidence tracked in docs/phase-3.md.
+
+## Unreleased — Phase 4.1 candidate
+- Real GTK workflow import confirmation, bounded file reads, persistence and cancellation checks, native malformed/oversized file regression.
+- Graceful target-first shutdown, private purge, operation drain, normal Electron quit and test fixture cleanup.
+- Runtime valueFrom parameters, redacted approvals with exact destinations and targets, schema feedback, recorder placeholder conversion.
+- Local script draft library/editor, compile-only syntax diagnostics, explicit disabled execution, future host-call contract and isolation ADR.

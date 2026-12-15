@@ -2,7 +2,7 @@
 const {guard,CommandError}=require('./commands.cjs');
 const discovery=require('./discovery.cjs');
 const {randomUUID}=require('node:crypto');
-function check(t,doc,signal){guard(signal);if(t.refs.document!==doc)throw new CommandError('STALE','Document changed; scan again');}
+function check(t,doc,signal){guard(signal);if(t.refs.document!==doc)throw new CommandError('STALE','Document changed; scan again');if(t.workflowScope){let origin;try{origin=new URL(t.contents.getURL()).origin;}catch{}if(!t.isInteractive()||t.private||t.retiring||t.frameSelection||origin!==t.workflowScope.origin)throw new CommandError('DENIED','Workflow native dispatch scope changed');}}
 async function send(t,doc,signal,method,args={}){check(t,doc,signal);const result=await t.view.webContents.debugger.sendCommand(method,args);check(t,doc,signal);return result;}
 async function world(t,doc,signal){const d=t.view.webContents.debugger;if(!d.isAttached())d.attach('1.3');const frame=await discovery.resolveFrame(t,doc,signal,send);await send(t,doc,signal,'DOM.enable');const frameId=frame.frameId;const {executionContextId}=await send(t,doc,signal,'Page.createIsolatedWorld',{frameId,worldName:'zero-inspection'});return {...frame,frameId,contextId:executionContextId};}
 async function withNode(t,row,doc,signal,fn){const d=t.view.webContents.debugger;const {object}=await send(t,doc,signal,'DOM.resolveNode',{backendNodeId:row.backendNodeId,executionContextId:row.contextId});if(!object.objectId)throw new CommandError('STALE','Element detached');try{return await fn(object.objectId);}finally{await d.sendCommand('Runtime.releaseObject',{objectId:object.objectId}).catch(()=>{});}}
