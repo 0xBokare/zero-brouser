@@ -24,7 +24,7 @@
 }
 ```
 
-2. From the repository root run `node demo/security-server.cjs` and open http://127.0.0.1:8000/zero-security-lab.html in Zero Brouser. The local fixture includes a small table.
+2. From the repository root run `node demo/security-server.cjs` and open http://127.0.0.1:8000/zero-security-lab.html in 0xOwl. The local fixture includes a small table.
 3. Extensions → Install local JSON → choose the file in the native chooser. Review manifest, permissions and digest, then Confirm reviewed action. The package is installed disabled. Select it and Enable.
 4. Review run → check exact current origin and steps → Confirm reviewed action. Review actual output and dataset preview. Filter/sort using column1 or column2; export CSV or JSON through the native destination dialog.
 5. To update, increase version (e.g. 1.1.0), choose Review local update, review added/removed permissions and confirm. Updated package is disabled until explicitly enabled. Remove it from the manager when done.

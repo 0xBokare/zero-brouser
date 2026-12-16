@@ -47,3 +47,13 @@ PR #8 is stacked on PR #7; neither is authorized to merge or release.
 ### Phase 8 candidate for physical retest
 
 Use the verified implementation `22aa2942f7137e26ff865efd30519f9e12530e38` [candidate ZIP](https://github.com/0xBokare/zero-brouser/actions/runs/49746326512/artifacts/16974462594). Both CI runs passed all automated gates and retrieved artifact verification. The full Phase 8 report records the artifact checksum and native diagnostics. Physical acceptance remains unsigned; do not mark any device-specific checkbox passed from hosted CI alone.
+
+## Phase 9 physical acceptance (all pending)
+
+- [ ] Back up actual Phase 8 profile offline, test with a disposable copy; verify cookies, settings, bookmarks, history, layouts, workflows, drafts and extensions; verify rollback and second-instance rejection.
+- [ ] Verify 0xOwl desktop launcher, icon sizes, native FUSE and sandboxed extracted startup as non-root.
+- [ ] Verify X11 and Wayland clipboard, repeated native shortcuts, selected webpage text, context menus, floating tools, workflow/script editors and dataset preview.
+- [ ] Verify actual drag/resize, both floating tools, compact dimensions, keyboard focus, scaling, accessibility and browser-only space.
+- [ ] Verify approval cancellation, origin/document changes, sensitive prompts and private browsing isolation.
+- [ ] Record equivalent performance workloads and stability on i3-4130/8 GB SSD; record revision and checksum.
+- [ ] Explicitly review integration, repository rename and eventual public release separately.

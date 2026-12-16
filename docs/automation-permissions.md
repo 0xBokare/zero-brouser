@@ -10,3 +10,7 @@ Detailed preview lists exact open destinations and semantic targets, branch path
 ## Phase 8 reviewed sessions
 
 Passive operations (scan, bounded extraction and tag-only DOM) remain nonmodal under registered capabilities. For eligible focus/hover/scroll, the native dialog can deny, allow once, or explicitly approve a reviewed session. The session is bound to tab ID, origin, document generation, frame ID and frame document, expires within 60 seconds and permits at most 12 actions including the first. Focus/hover/scroll may still trigger page events. Click, typing, keys, selection, credential-related actions and native exports are not covered; they require the existing independent review. Private contexts cannot acquire a reusable session. A changed scope, navigation, abort, stop, tool layout change or explicit automation revoke invalidates authority. No permanent grant or global bypass is added. Workflow and extension review gateways remain separate and retain their original scoped checks. Native dialog choice and reuse are qualification gates; unit tests cover session bounds, expiry, cancellation and revocation.
+
+## Phase 9 review
+
+Retain existing one-use declarative workflow approval as the mechanism for sequences. A new arbitrary interactive grant would enlarge the threat model and is not authorized. Any future sequence builder must bind exact origin, semantic targets, operation types and definition digest, stop on unexpected navigation/target changes/cancel, and retain independent sensitive-action safeguards. No new bypass is implemented.

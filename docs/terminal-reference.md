@@ -86,3 +86,7 @@ The prompt shows the active tab ID and private state. Tab completion uses regist
 ## Phase 8 console
 
 Fresh profiles hide the console. Ctrl+backtick toggles it; native float/dock, close and enlarge controls are in its header. F6 or Escape leaves the terminal when the address field is available. Ctrl+Shift+C/V/A operate on selection and clipboard; Ctrl+C stops active work. History transfer is bounded (100 allowlisted entries) to the same active non-private document, and raw scrollback is discarded on remount. `dom tree [limit]` returns a tag-only bounded same-origin structure (default 300, maximum 500); `automation revoke` revokes the active interaction session. See [clipboard behavior](clipboard-behavior.md).
+
+## Terminal identity
+
+0xOwl Terminal v0.0.1 uses the exact visible prompt `0xO >`. The browser-only command syntax, tab/document scoping, safe history, and cancellation are unchanged. It is not an OS shell.

@@ -23,6 +23,13 @@ jobs:
           node-version: 22
       - run: node scripts/verify-lock.cjs
       - run: npm ci
+      - name: Verify npm-generated lock metadata
+        run: |
+          npm install --package-lock-only --ignore-scripts --offline
+          git diff --exit-code -- package-lock.json
+          node scripts/verify-lock.cjs
+      - name: Inventory remaining legacy branding references
+        run: node scripts/branding-audit.cjs
       - name: Capture installed dependency tree
         run: |
           mkdir -p test-diagnostics
@@ -64,6 +71,28 @@ jobs:
         id: phase8
         if: ${{ !cancelled() }}
         run: xvfb-run -a -s '-screen 0 1920x1080x24' bash -e -c 'openbox > /tmp/zero-phase8-openbox.log 2>&1 & for i in $(seq 1 50); do if wmctrl -m >/dev/null 2>&1; then break; fi; sleep 0.1; done; wmctrl -m; timeout --signal=TERM --kill-after=10s 190s ./node_modules/.bin/electron tests/phase8-desktop.cjs'
+      - name: Check out verified Phase 8 source for real profile upgrade
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: fa3a8c674cc3d5ca7c31ddd07b7d50b52220ecfc
+          path: phase8-baseline
+          persist-credentials: false
+      - name: Build pinned Phase 8 renderer
+        run: |
+          ln -s "$PWD/node_modules" phase8-baseline/node_modules
+          (cd phase8-baseline && npm run renderer:build)
+      - name: Check out withdrawn Phase 9 identity for migration verification
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: 40a0d75b3c5e7198950504a8757c62da70c5d07d
+          path: phase9-withdrawn
+          persist-credentials: false
+      - name: Build withdrawn identity renderer
+        run: |
+          ln -s "$PWD/node_modules" phase9-withdrawn/node_modules
+          (cd phase9-withdrawn && npm run renderer:build)
+      - name: Native Phase 8 profile upgrade and rollback
+        run: xvfb-run -a bash -e -c 'openbox > /tmp/zero-phase9-upgrade-openbox.log 2>&1 & for i in $(seq 1 50); do if wmctrl -m >/dev/null 2>&1; then break; fi; sleep 0.1; done; bash tests/phase9-profile-upgrade.sh'
       - name: Verify isolated HTTPS certificate trust and rejection
         run: xvfb-run -a bash -e -c 'openbox > /tmp/zero-https-openbox.log 2>&1 & for i in $(seq 1 50); do if wmctrl -m >/dev/null 2>&1; then break; fi; sleep 0.1; done; wmctrl -m; bash tests/https-fixture.sh'
       - name: Run bounded synthetic performance benchmark
@@ -104,6 +133,15 @@ jobs:
           sudo chown root:root squashfs-root/chrome-sandbox
           sudo chmod 4755 squashfs-root/chrome-sandbox
           xvfb-run -a bash tests/packaged-smoke.sh "$PWD/squashfs-root/AppRun"
+      - name: Build actual Phase 8 unpacked package for default-profile verification
+        if: ${{ !cancelled() && steps.extracted.outcome == 'success' }}
+        run: |
+          (cd phase8-baseline && node scripts/package-linux.cjs dir)
+          sudo chown root:root phase8-baseline/dist/linux-unpacked/chrome-sandbox
+          sudo chmod 4755 phase8-baseline/dist/linux-unpacked/chrome-sandbox
+      - name: Verify default packaged profile paths across branding transition
+        if: ${{ !cancelled() && steps.extracted.outcome == 'success' }}
+        run: xvfb-run -a bash -e -c 'openbox > /tmp/zero-phase9-package-openbox.log 2>&1 & for i in $(seq 1 50); do if wmctrl -m >/dev/null 2>&1; then break; fi; sleep 0.1; done; wmctrl -m; bash tests/packaged-default-profile.sh'
       - name: Generate and validate release inventory
         if: success()
         run: |
@@ -128,7 +166,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() && steps.extracted.outcome == 'success' && success() }}
         with:
-          name: zero-brouser-linux
+          name: 0xowl-linux
           path: dist/*.AppImage
           if-no-files-found: error
 

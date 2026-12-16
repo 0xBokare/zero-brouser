@@ -1,4 +1,4 @@
-# Zero Brouser 0.1.0-alpha.1 — draft, not published
+# 0xOwl 0.1.0-alpha.1 — draft, not published
 
 Current internal build remains 0.0.1. Proposed alpha: terminal-first Chromium browsing, inspected elements, bounded data extraction and CSV/JSON, declarative workflows, reviewed declarative extensions, passive network/security observations, private tabs and local Help. Script drafts do not execute. Not a general-purpose Chrome/Firefox replacement, vulnerability scanner or independent audit.
 

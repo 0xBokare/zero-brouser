@@ -5,7 +5,7 @@ Run the bundled loopback-only fixture, never deploy it publicly:
  
 Open http://127.0.0.1:8000/zero-security-lab.html in Browser. Start network capture first if needed. Use the controlled fixture only (no account, real credentials or payment data). The demo provides absent/present headers, dummy cookies, form attributes, text reflection, required/maxlength, redirect, delay, large response, failed request and duplicate fetch controls. The server rejects non-GET/HEAD methods.
  
-In Zero Terminal:
+In 0xOwl Terminal:
  
     security scope
     security test <one-use token returned in preview>

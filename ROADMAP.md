@@ -30,3 +30,23 @@ Verified internal extension/data ownership, context isolation, privacy, onboardi
 Implementation on draft PR #8. Browser-first shell, docked/native floating tools, clipboard diagnostics and reviewed sessions. Completion depends on native X11 regression, actual artifacts and maintainer physical acceptance. No publication or merge authorized.
 
 Phase 8 automated qualification: passed at `22aa2942f7137e26ff865efd30519f9e12530e38`. Internal unsigned Linux candidate ready for physical maintainer retest. No merge/release without authorization; see docs/phase-8.md.
+
+## Phase 9 — Official 0xOwl identity
+
+Current milestone: owl logo, terminal identity, profile compatibility, native UX, clipboard hardening, reviewed automation and Linux packaging. Preserve all storage, API, IPC and sandbox boundaries. Qualification and physical review are not yet complete.
+
+## Phase 10 — Integration and physical acceptance
+
+Test on physical Kali Linux; fix maintainer defects; verify non-root native FUSE, clipboard, actual drag/window management, scaling and accessibility; conduct extended stability testing and obtain independent security review. Integrate approved stacked PRs sequentially only with authorization and fresh CI per integration. Complete inventory and provenance requirements.
+
+## Phase 11 — First public alpha
+
+Proposed 0.1.0-alpha.1 only after explicit maintainer release approval. Finalize notes, verified Linux x64 packages, checksums, SBOM, authorized signing/attestation, installation, limitations, issue reporting and security disclosure. No version change in Phase 9.
+
+## Phase 12 — Secure programmable scripting runtime
+
+Research only: separately isolated runtime, restricted 0xOwl capability-based host API, bounded CPU/memory, cancellation/timeouts, adversarial testing, editor and SDK improvements. No executable scripts until independent containment qualification.
+
+## Phase 13 — Ecosystem and platform expansion
+
+Future only: extension development tools, additional declarative automation, data extraction, advanced developer tooling, Windows/macOS builds, compatibility/accessibility, community documentation.

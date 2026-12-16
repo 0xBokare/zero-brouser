@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 function verifyLock(manifest,lock){
+ if(manifest.name!==lock.name||manifest.name!==lock.packages?.['']?.name)throw Error('Package identity mismatch');
  if(lock.lockfileVersion!==3||manifest.version!==lock.version||manifest.version!==lock.packages?.['']?.version)throw Error('Version or lock format mismatch');
  for(const kind of ['dependencies','devDependencies'])for(const [name,version] of Object.entries(manifest[kind]||{})){
   if(lock.packages[''][kind]?.[name]!==version||lock.packages['node_modules/'+name]?.version!==version)throw Error('Unpinned or inconsistent direct dependency: '+name);
