@@ -6,10 +6,10 @@ function bounded(promise,ms,label){
 async function shutdownTargets({tabs,executor,detach,trace=()=>{}}){
  const targets=[...tabs.values()];
  for(const t of targets){
-  t.workflowChallenge=null;t.recoveryChallenge=null;t.extensionChallenge=null;t.extensionInstall=null;t.extensionResult=null;
+  t.workflowChallenge=null;t.recoveryChallenge=null;t.securityChallenge=null;t.findings=[];t.extensionChallenge=null;t.extensionInstall=null;t.extensionResult=null;
   executor.recoveries.get(t.id)?.abort();
   // Do not issue new native operations during teardown, including stop().
-  executor.jobs.get(t.id)?.controller.abort();
+  const job=executor.jobs.get(t.id);job?.controller.abort();if(job)job.datasetStage=null;
  }
  // Recovery may already be awaiting destruction and private cleanup. Let its
  // owner drain before attempting a second disposal. closing prevents replacement.

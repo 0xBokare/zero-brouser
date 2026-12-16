@@ -1,0 +1,5 @@
+# Linux sandbox troubleshooting
+
+The browser requires the Chromium sandbox and normal certificate validation. Run as a non-root user. Ubuntu 24.04 CI verifies a real unpacked and extracted AppImage launch; native FUSE and Debian/Kali are not yet qualified. Install required Electron desktop libraries using your distribution's authenticated packages. Check user-namespace policy and distribution-specific AppArmor/sandbox restrictions. On a properly administered installation the setuid sandbox helper can be configured by an administrator according to the distribution/Electron guidance; do not blindly change ownership or setuid bits on an unverified downloaded executable.
+
+If FUSE mounting is unsupported, extract the verified AppImage using its own --appimage-extract option and use the extracted launcher in a properly configured sandbox environment. Do not use --no-sandbox, --disable-setuid-sandbox or certificate-error bypasses. If safe launch fails, stop and report exact distro/kernel, application version, launch mode and sanitized error. Do not run the browser as root. Native FUSE remains a separate test from extracted startup.

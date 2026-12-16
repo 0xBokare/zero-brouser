@@ -1,0 +1,4 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),{verifyLock}=require('../scripts/verify-lock.cjs');
+test('actual lock pins registry integrity and direct dependency versions',()=>assert(verifyLock(require('../package.json'),require('../package-lock.json'))>0));
+test('lock verification rejects mismatches, links and nonregistry inputs',()=>{const p={version:'1.0.0',dependencies:{x:'1.0.0'}},base={version:'1.0.0',lockfileVersion:3,packages:{'':{version:'1.0.0',dependencies:{x:'1.0.0'}},'node_modules/x':{version:'1.0.0',resolved:'https://registry.npmjs.org/x/-/x-1.0.0.tgz',integrity:'sha512-YWJj'}}};assert.equal(verifyLock(p,base),1);for(const change of [{link:true},{resolved:'http://registry.npmjs.org/x'},{integrity:undefined},{version:'2.0.0'}]){const l=structuredClone(base);Object.assign(l.packages['node_modules/x'],change);assert.throws(()=>verifyLock(p,l));}});

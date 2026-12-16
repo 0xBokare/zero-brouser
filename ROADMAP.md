@@ -21,3 +21,6 @@ Network and security workspaces, local passive evidence, approved inert validati
 
 ## Phase 6
 Declarative local extension SDK and manager, six bundled packages, reviewed install/update and scoped execution. Deferred: signed publisher trust, archive resources, online marketplace, executable plugins, extension UI APIs, scheduled automation, native HTTPS fixture and isolated Zero Script runtime.
+
+## Phase 7 stabilization and candidate preparation
+Verified internal extension/data ownership, context isolation, privacy, onboarding and scan optimization. Current work: supply-chain remediation, native certificate/stability checks, release inventory/SBOM, simulated alpha compatibility and maintainer acceptance. No publication until independent review and remaining release gates accepted. Phase 4.2 executable script runtime remains deferred.

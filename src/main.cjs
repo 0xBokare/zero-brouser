@@ -6,7 +6,13 @@ if(['no-sandbox','disable-setuid-sandbox'].some(flag=>app.commandLine.hasSwitch(
   app.exit(1);
 }
 app.enableSandbox();
+// Electron owns the profile lock for the entire process lifetime.
+// Tests set their isolated userData path before loading this module.
+const ownsProfile=app.requestSingleInstanceLock();
+if(!ownsProfile){app.exit(0);}
+
 const path=require('node:path');
+const demo=require('./main/onboarding-demo.cjs').createDemoServer();app.on('will-quit',()=>demo.close());
 const {createStore}=require('./main/settings/store.cjs');
 const {secureSession}=require('./main/sessions/security.cjs');
 const {registerIpc}=require('./main/ipc/handlers.cjs');
@@ -19,8 +25,11 @@ const discovery=require('./core/discovery.cjs');
 const monitoring=require('./core/monitor.cjs');
 const waiting=require('./core/waiting.cjs');
 const {Dataset}=require('./core/datasets.cjs');
+const {createDatasetOperations}=require('./main/dataset-operations.cjs');
+const {exportDataset}=require('./main/dataset-export.cjs');
 const extraction=require('./core/extraction.cjs');
 const fs=require('node:fs/promises');
+const {safeExport}=require('./main/safe-export.cjs');
 const recovery=require('./core/recovery.cjs');
 const {shutdownTargets}=require('./main/browser/shutdown.cjs');
 const workflows=require('./core/workflows.cjs');
@@ -41,13 +50,13 @@ let win,store,workflowStore,scriptStore,extensionStore,gateway,active=0,next=1,r
 function current(){const t=tabs.get(active);if(!t)throw Error('No active tab');return t;}
 function redactedURL(value){try{const u=new URL(value);return u.origin+u.pathname.replace(/[^/]+/g,'[path]');}catch{return '';}}
 function snapshot(){
-  return {revision,active,tabs:[...tabs].filter(([,t])=>t.retiring||!t.contents.isDestroyed()).map(([id,t])=>{
-    const identity={id,document:t.refs.document,scanGeneration:t.refs.generation,private:t.private,busy:executor.jobs.has(id)||executor.recoveries.has(id),blocked:!!t.retiring||!!executor.jobs.get(id)?.controller.signal.aborted,watch:monitoring.status(t),frameOrigin:t.frameSelection?.origin||null,workflowStatus:t.workflowStatus||null,recorderStatus:recorder.status(t)};
+  return {about:{version:require('../package.json').version,electron:process.versions.electron,chromium:process.versions.chrome,license:'MIT'},revision,active,tabs:[...tabs].filter(([,t])=>t.retiring||!t.contents.isDestroyed()).map(([id,t])=>{
+    const identity={id,document:t.refs.document,scanGeneration:t.refs.generation,private:t.private,busy:executor.jobs.has(id)||executor.recoveries.has(id),blocked:!!t.retiring||!!executor.jobs.get(id)?.controller.signal.aborted,watch:monitoring.status(t),frameOrigin:t.frameSelection?.origin||null,workflowStatus:t.workflowStatus||null,recorderStatus:recorder.status(t),datasetState:{datasetId:t.dataset.identity()?.datasetId||null,revision:t.dataset.identity()?.revision??null,producer:t.dataset.identity()?.producer||null,collecting:!!executor.jobs.get(id)?.datasetOwner||!!executor.jobs.get(id)?.name.startsWith('extract ')}};
     // Electron callbacks can be reentrant during close. Never query a native
     // WebContents or its view while destruction is in progress.
     if(t.retiring)return {...identity,title:'Recovering browser target',url:'',loading:false,crashed:!!t.recoveryWasCrashed};
     const w=t.contents;
-    return {...identity,title:w.getTitle()||'New tab',url:w.getURL(),loading:w.isLoading(),crashed:w.isCrashed()};
+    return {...identity,title:w.getTitle()||'New tab',url:w.getURL(),loading:w.isLoading(),crashed:w.isCrashed(),canGoBack:w.navigationHistory.canGoBack(),canGoForward:w.navigationHistory.canGoForward()};
   })};
 }
 function state(){revision++;if(!closing&&win&&!win.isDestroyed()&&!win.webContents.isDestroyed())win.webContents.send('zero:state',snapshot());}
@@ -58,12 +67,12 @@ w.on('did-navigate',(_event,url)=>{if(t.retiring||closing)return;recorder.naviga
 w.setWindowOpenHandler(()=>({action:'deny'}));const navigationGuard=(e,url)=>{const destination=e.url||url;try{safeURL(destination);if(gateway&&!gateway.navigationAllowed(t,destination,e.isMainFrame!==false)){e.preventDefault();executor.abort(t);}}catch{e.preventDefault();if(t.workflowScope)executor.abort(t);}};
 w.on('will-navigate',navigationGuard);w.on('will-redirect',navigationGuard);
 w.on('did-start-navigation',(e,url,_same,isMain)=>{if(t.workflowScope&&(e.isMainFrame??isMain)!==false&&!gateway.navigationAllowed(t,e.url||url,true))executor.abort(t);});
-for(const event of ['did-start-navigation','render-process-gone','did-navigate-in-page'])w.on(event,()=>{if(t.retiring||closing)return;if(event==='render-process-gone')t.network.pause('stopped');void recorder.pause(t);monitoring.invalidate(t);recovery.revokeChallenge(t);t.workflowChallenge=null;t.securityChallenge=null;t.extensionChallenge=null;t.extensionInstall=null;t.extensionResult=null;t.findings=[];t.frameSelection=null;t.frameCatalog=null;t.refs.invalidate();executor.abort(t,{navigation:event!=='render-process-gone'});state();});
-w.debugger.on('message',(_event,method,params)=>{if(t.retiring||closing)return;t.network.event(method,params);recorder.event(t,method,params,t.isInteractive()&&!executor.jobs.has(t.id),state);monitoring.event(t,method,params,state);if(method==='Page.frameDetached'){monitoring.invalidate(t);recovery.revokeChallenge(t);t.workflowChallenge=null;t.securityChallenge=null;t.extensionChallenge=null;t.extensionInstall=null;t.extensionResult=null;t.findings=[];t.frameSelection=null;t.frameCatalog=null;t.refs.invalidate();executor.abort(t,{navigation:true});state();}});
-w.debugger.on('detach',()=>{if(t.retiring||closing)return;t.network.pause('stopped');void recorder.pause(t);monitoring.invalidate(t);recovery.revokeChallenge(t);t.workflowChallenge=null;t.securityChallenge=null;t.extensionChallenge=null;t.extensionInstall=null;t.extensionResult=null;t.findings=[];t.frameSelection=null;t.frameCatalog=null;t.refs.invalidate();executor.abort(t);state();});
+for(const event of ['did-start-navigation','render-process-gone','did-navigate-in-page'])w.on(event,()=>{if(t.retiring||closing)return;if(event==='render-process-gone')t.network.pause('stopped');void recorder.pause(t);monitoring.invalidate(t);recovery.revokeChallenge(t);t.workflowChallenge=null;t.securityChallenge=null;t.extensionChallenge=null;t.extensionInstall=null;t.extensionResult=null;t.dataset.clear();const dataJob=executor.jobs.get(t.id);if(dataJob)dataJob.datasetStage=null;t.findings=[];t.frameSelection=null;t.frameCatalog=null;t.refs.invalidate();executor.abort(t,{navigation:event!=='render-process-gone'});state();});
+w.debugger.on('message',(_event,method,params)=>{if(t.retiring||closing)return;t.network.event(method,params);recorder.event(t,method,params,t.isInteractive()&&!executor.jobs.has(t.id),state);monitoring.event(t,method,params,state);if(method==='Page.frameDetached'){monitoring.invalidate(t);recovery.revokeChallenge(t);t.workflowChallenge=null;t.securityChallenge=null;t.extensionChallenge=null;t.extensionInstall=null;t.extensionResult=null;t.dataset.clear();const dataJob=executor.jobs.get(t.id);if(dataJob)dataJob.datasetStage=null;t.findings=[];t.frameSelection=null;t.frameCatalog=null;t.refs.invalidate();executor.abort(t,{navigation:true});state();}});
+w.debugger.on('detach',()=>{if(t.retiring||closing)return;t.network.pause('stopped');void recorder.pause(t);monitoring.invalidate(t);recovery.revokeChallenge(t);t.workflowChallenge=null;t.securityChallenge=null;t.extensionChallenge=null;t.extensionInstall=null;t.extensionResult=null;t.dataset.clear();const dataJob=executor.jobs.get(t.id);if(dataJob)dataJob.datasetStage=null;t.findings=[];t.frameSelection=null;t.frameCatalog=null;t.refs.invalidate();executor.abort(t);state();});
 for(const event of ['did-navigate','page-title-updated','did-start-loading','did-stop-loading','did-fail-load'])w.on(event,()=>{if(!t.retiring&&!closing)state();});
 show(id);return id;}
-function close(id){const old=tabs.get(id);if(!old)throw new CommandError('INVALID_ARGUMENTS','Unknown tab');if(old.retiring||executor.recoveries.has(id))throw new CommandError('BUSY','Target recovery is in progress');if(executor.jobs.has(id)&&executor.jobs.get(id).name!=='tab close')throw new CommandError('BUSY','Tab has pending operation; cancel and wait for it to drain before closing');if(id===active)win.contentView.removeChildView(old.view);old.network.pause('stopped');old.network.clear();void recorder.discard(old);monitoring.invalidate(old);tabs.delete(id);old.view.webContents.close();if(id===active){active=0;if(tabs.size)show(tabs.keys().next().value);else add();}state();return 'Closed';}
+function close(id){const old=tabs.get(id);if(!old)throw new CommandError('INVALID_ARGUMENTS','Unknown tab');if(old.retiring||executor.recoveries.has(id))throw new CommandError('BUSY','Target recovery is in progress');if(executor.jobs.has(id)&&executor.jobs.get(id).name!=='tab close')throw new CommandError('BUSY','Tab has pending operation; cancel and wait for it to drain before closing');if(id===active)win.contentView.removeChildView(old.view);old.network.pause('stopped');old.network.clear();old.dataset.clear();old.extensionResult=null;void recorder.discard(old);monitoring.invalidate(old);tabs.delete(id);old.view.webContents.close();if(id===active){active=0;if(tabs.size)show(tabs.keys().next().value);else add();}state();return 'Closed';}
 async function recoverTarget(t,signal,confirmation){
   const w=t.contents,job=executor.jobs.get(t.id);
   guard(signal);
@@ -86,7 +95,7 @@ async function recoverTarget(t,signal,confirmation){
     dispatchClose:target=>{
       // The old job is already aborted or absent; do not send additional
       // browser/CDP requests into a target being retired.
-      target.network.pause('stopped');target.network.clear();target.watch=null;target.recorder=null;target.refs.invalidate();target.dataset.clear();
+      target.network.pause('stopped');target.network.clear();target.watch=null;target.recorder=null;target.refs.invalidate();target.dataset.clear();target.extensionResult=null;if(job)job.datasetStage=null;
       console.info('RECOVERY_STAGE',target.id,'detach-view');
       win.contentView.removeChildView(target.view);
       console.info('RECOVERY_STAGE',target.id,'close-contents');
@@ -112,6 +121,7 @@ cmd('open',1,1,async(t,[url],s)=>{guard(s);await t.view.webContents.loadURL(safe
 cmd('back',0,0,t=>{const n=t.view.webContents.navigationHistory;if(n.canGoBack())n.goBack();return 'Back requested';});
 cmd('forward',0,0,t=>{const n=t.view.webContents.navigationHistory;if(n.canGoForward())n.goForward();return 'Forward requested';});
 cmd('reload',0,0,t=>{t.view.webContents.reload();return 'Reload requested';});
+cmd('demo open',0,0,async(t,_,s)=>{if(t.private)throw new CommandError('DENIED','Demo unavailable in private tabs');guard(s);const url=await demo.open();guard(s);await t.view.webContents.loadURL(url);return 'Loaded local practice page';},{capabilities:['browser.navigate'],description:'Open fixed local practice page',timeout:30000});
 cmd('page title',0,0,t=>t.view.webContents.getTitle());cmd('page url',0,0,t=>redactedURL(t.view.webContents.getURL()));cmd('page info',0,0,t=>({title:t.view.webContents.getTitle(),url:redactedURL(t.view.webContents.getURL())}));
 cmd('page scan',0,1,(t,[limit='200'],s)=>{if(!/^\d+$/.test(limit)||Number(limit)<1||Number(limit)>500)throw new CommandError('INVALID_ARGUMENTS','Scan limit must be 1–500');const pending=elements.scan(t,Number(limit),s);state();return pending;},{timeout:60000});
 cmd('element list',0,2,(t,[offset='0',limit='50'])=>{if(!/^\d+$/.test(offset)||!/^\d+$/.test(limit)||Number(limit)<1||Number(limit)>500)throw new CommandError('INVALID_ARGUMENTS','Use offset and limit (1–500)');return t.refs.list().slice(Number(offset),Number(offset)+Number(limit));});
@@ -129,7 +139,7 @@ cmd('page watch status',0,0,t=>monitoring.status(t),{capabilities:['page.read']}
 for(const condition of ['visible','enabled','hidden','exists','text','url'])cmd('wait '+condition,1,2,(t,[target,ms],s)=>waiting.waitFor(t,condition,target,waiting.timeout(ms),s),{capabilities:['page.read'],timeout:35000,sensitive:true});
 for(const direction of ['up','down','top','bottom'])cmd('scroll '+direction,0,0,(t,_,s)=>elements.scroll(t,direction,s,approve));
 cmd('scroll to',1,1,(t,[target],s)=>elements.action(t,'scroll to',target,undefined,s,approve),{sensitive:true});
-cmd('extract element',1,1,async(t,[target],s)=>{const doc=t.refs.document,row=t.refs.resolve(target);const text=await elements.withNode(t,row,doc,s,async id=>{const meta=await elements.call(t,doc,s,id,elements.inspect,[false]);if(!meta.connected||meta.sensitive||['input','textarea','select','form'].includes(meta.tag)||meta.editable)throw new CommandError('UNAVAILABLE','Restricted or editable element extraction');return elements.call(t,doc,s,id,'function(){if(this.querySelector("input,textarea,select,[contenteditable],[autocomplete],[role=textbox]"))return "";return (this.innerText||"").slice(0,4096)}');});t.dataset.load('element',text,t.view.webContents.getURL());return text;},{capabilities:['data.read'],sensitive:true});
+cmd('extract element',1,1,async(t,[target],s)=>{const row=t.refs.resolve(target);return datasetOps.capture(t,s,'element',doc=>elements.withNode(t,row,doc,s,async id=>{const meta=await elements.call(t,doc,s,id,elements.inspect,[false]);if(!meta.connected||meta.sensitive||['input','textarea','select','form'].includes(meta.tag)||meta.editable)throw new CommandError('UNAVAILABLE','Restricted or editable element extraction');return elements.call(t,doc,s,id,'function(){if(this.querySelector("input,textarea,select,[contenteditable],[autocomplete],[role=textbox]"))return "";return (this.innerText||"").slice(0,4096)}');}));},{capabilities:['data.read'],sensitive:true});
 cmd('wait',1,1,(t,[target],s)=>elements.wait(t,target,s),{timeout:10000,sensitive:true});
 cmd('fill',2,2,(t,[target,value],s)=>elements.action(t,'fill',target,value,s,approve),{sensitive:true});
 cmd('record start',0,0,(t,_,s)=>recorder.start(t,s),{capabilities:['page.read'],description:'Opt in to manual main-frame recording; typed values omitted'});
@@ -153,22 +163,21 @@ cmd('tab new',0,0,()=>add());cmd('tab private',0,0,()=>add(true));cmd('tab list'
 async function extract(t,s,expression){const doc=t.refs.document,{contextId}=await elements.world(t,doc,s);const r=await elements.send(t,doc,s,'Runtime.evaluate',{expression,contextId,returnByValue:true});if(r.exceptionDetails)throw new CommandError('BROWSER_ERROR','Extraction failed');return r.result.value;}
 for(const kind of ['text','links','images','table'])cmd('extract '+kind,0,0,(t,_,s)=>collect(t,s,kind,extraction.expression(kind)));
 // Per-tab bounded data, never stored automatically (including private tabs).
-async function collect(t,s,kind,expression){const value=await extract(t,s,expression);guard(s);t.dataset.load(kind,value,t.view.webContents.getURL());return value;}
-cmd('data list',0,0,t=>t.dataset.summary(),{capabilities:['data.read']});
-cmd('data preview',0,2,(t,[offset='0',limit='20'])=>t.dataset.preview(Number(offset),Number(limit)),{capabilities:['data.read']});
-cmd('data filter',2,2,(t,[key,value])=>t.dataset.filter(key,value),{capabilities:['data.read'],sensitive:true});
-cmd('data sort',1,2,(t,[key,direction])=>t.dataset.sort(key,direction),{capabilities:['data.read']});
-cmd('data deduplicate',0,0,t=>t.dataset.deduplicate(),{capabilities:['data.read']});
-cmd('data columns',1,10,(t,args)=>t.dataset.select(args),{capabilities:['data.read']});
-cmd('data clear',0,0,t=>t.dataset.clear(),{capabilities:['data.read']});
-for(const format of ['json','csv'])cmd('export '+format,0,0,async(t,_,signal)=>{
-  const payload=t.dataset.serialize(format);
-  const response=await dialog.showSaveDialog(win,{title:'Export '+(t.private?'private ':'')+'dataset ('+t.dataset.rows.length+' rows)',defaultPath:'zero-data.'+format,buttonLabel:'Export',filters:[{name:format.toUpperCase(),extensions:[format]}]});
-  guard(signal);if(response.canceled||!response.filePath)throw new CommandError('CANCELLED','Export cancelled');
-  if(active!==t.id)throw new CommandError('CANCELLED','Tab changed during export');
-  await fs.writeFile(response.filePath,payload,{encoding:'utf8',mode:0o600});
-  return {exported:true,format,rows:t.dataset.rows.length,bytes:Buffer.byteLength(payload)};
-},{capabilities:['data.export'],timeout:120000,sensitive:true});
+async function collect(t,s,kind,expression){return datasetOps.capture(t,s,kind,()=>extract(t,s,expression));}
+cmd('data list',0,0,t=>datasetOps.summary(t),{capabilities:['data.read']});
+cmd('dataset view',0,2,(t,[offset='0',limit='20'])=>{const view=datasetOps.committedPreview(t,Number(offset),Number(limit));return {...view,exportAvailable:view.manualExportAvailable||!!view.extensionId&&extensionManager.canExportDataset(t)};},{capabilities:['data.read'],observation:true,description:'Read only committed dataset metadata and bounded preview'});
+cmd('data preview',0,2,(t,[offset='0',limit='20'])=>datasetOps.read(t).preview(Number(offset),Number(limit)),{capabilities:['data.read']});
+cmd('data filter',2,2,(t,[key,value])=>datasetOps.transform(t,d=>d.filter(key,value)),{capabilities:['data.read'],sensitive:true});
+cmd('data sort',1,2,(t,[key,direction])=>datasetOps.transform(t,d=>d.sort(key,direction)),{capabilities:['data.read']});
+cmd('data deduplicate',0,0,t=>datasetOps.transform(t,d=>d.deduplicate()),{capabilities:['data.read']});
+cmd('data columns',1,10,(t,args)=>datasetOps.transform(t,d=>d.select(args)),{capabilities:['data.read']});
+cmd('data clear',0,0,t=>{t.extensionResult=null;return t.dataset.clear();},{capabilities:['data.read']});
+for(const format of ['json','csv'])cmd('export '+format,0,0,(t,_,signal)=>exportDataset({
+ tab:t,format,signal,isActive:id=>!closing&&active===id&&tabs.get(id)===t,
+ authorize:executor.jobs.get(t.id)?.validateDatasetExport,
+ selectDestination:({rowCount,privateTab})=>dialog.showSaveDialog(win,{title:'Export '+(privateTab?'private ':'')+'dataset ('+rowCount+' rows)',message:'Review extracted data for sensitive content before sharing.',defaultPath:'zero-data.'+format,buttonLabel:'Export',filters:[{name:format.toUpperCase(),extensions:[format]}]}),
+ write:safeExport
+}),{capabilities:['data.export'],timeout:120000,sensitive:true});
 cmd('element search',1,1,async(t,[query])=>{const {filterElements}=await import('./shared/element-filter.mjs');return filterElements(t.refs.list(),{query});},{capabilities:['page.read'],sensitive:true});
 cmd('element filter',1,8,async(t,args)=>{const {filterElements,parseFilters}=await import('./shared/element-filter.mjs');let opts;try{opts=parseFilters(args);}catch(e){throw new CommandError('INVALID_ARGUMENTS',e.message);}const rows=filterElements(t.refs.list(),opts.filters);return {total:rows.length,offset:opts.offset,elements:rows.slice(opts.offset,opts.offset+opts.limit)};},{capabilities:['page.read'],sensitive:true});
 const netOpts={capabilities:['network.read'],description:'Inspect bounded redacted per-tab capture'};
@@ -182,11 +191,11 @@ cmd('network summary',0,0,t=>{const c=network.check(t),origin=security.origin(t)
 cmd('network info',1,1,(t,[id])=>network.check(t).info(id),netOpts);
 cmd('network filter',1,5,(t,args)=>{const filter={};for(const arg of args){const i=arg.indexOf('=');const k=arg.slice(0,i),v=arg.slice(i+1);if(i<1||!['query','method','status','type','sort'].includes(k)||v.length>100||Object.hasOwn(filter,k))throw new CommandError('INVALID_ARGUMENTS','Use query=, method=, status=, type=, sort=');filter[k]=v;}if(filter.sort&&!['newest','duration','size'].includes(filter.sort))throw new CommandError('INVALID_ARGUMENTS','Unsupported sort');return network.check(t).list(filter);},netOpts);
 cmd('network export',0,0,async(t,_,signal)=>{
- const c=network.check(t),payload=c.export();
+ const c=network.check(t),payload=c.export(),doc=t.refs.document,origin=security.origin(t);
  const selected=await dialog.showSaveDialog(win,{title:'Export redacted network metadata (review capture first)',defaultPath:'zero-network.json',buttonLabel:'Export',filters:[{name:'Zero Network JSON',extensions:['json']}]});
  guard(signal);if(selected.canceled||!selected.filePath)throw new CommandError('CANCELLED','Export cancelled');
- if(active!==t.id||t.private||t.retiring||closing)throw new CommandError('DENIED','Export scope changed');
- await fs.writeFile(selected.filePath,payload,{encoding:'utf8',mode:0o600});return {exported:true,bytes:Buffer.byteLength(payload)};
+ const validate=()=>{guard(signal);if(active!==t.id||t.private||t.retiring||closing||t.refs.document!==doc||security.origin(t)!==origin||network.check(t)!==c)throw new CommandError('DENIED','Export scope changed');};
+ await safeExport(selected.filePath,payload,validate);return {exported:true,bytes:Buffer.byteLength(payload)};
 },{capabilities:['data.export','network.read'],timeout:120000,sensitive:true,description:'Export reviewed redacted Zero Network JSON through native dialog'});
 const secOpts={capabilities:['security.read'],description:'Passive bounded security observations; not a vulnerability scan'};
 for(const kind of ['headers','cookies','forms','storage','transport'])cmd('security '+kind,0,0,(t,_,s)=>security.inspect(t,kind,s),secOpts);
@@ -199,13 +208,15 @@ cmd('security report',1,1,async(t,[format],signal)=>{
  const payload=security.report(t,format,process.versions.chrome||'unknown'),scope=security.origin(t),doc=t.refs.document;
  const selected=await dialog.showSaveDialog(win,{title:'Export reviewed security observations (sanitized, not a certification)',defaultPath:'zero-security.'+format,buttonLabel:'Export',filters:[{name:format.toUpperCase(),extensions:[format]}]});
  guard(signal);if(selected.canceled||!selected.filePath)throw new CommandError('CANCELLED','Export cancelled');
- if(active!==t.id||t.private||t.retiring||closing||t.refs.document!==doc||security.origin(t)!==scope)throw new CommandError('DENIED','Report scope changed');
- await fs.writeFile(selected.filePath,payload,{encoding:'utf8',mode:0o600});return {exported:true,format,bytes:Buffer.byteLength(payload)};
+ const validate=()=>{guard(signal);if(active!==t.id||t.private||t.retiring||closing||t.refs.document!==doc||security.origin(t)!==scope)throw new CommandError('DENIED','Report scope changed');};
+ await safeExport(selected.filePath,payload,validate);return {exported:true,format,bytes:Buffer.byteLength(payload)};
 },{capabilities:['security.read','data.export'],timeout:120000,sensitive:true});
 const granted=new Set(['page.read','data.read','tab.manage','browser.navigate','page.interact','data.export','network.read','network.capture','security.read','security.test','extension.manage']);
 const executor=new Executor(registry,caps=>caps.every(c=>granted.has(c)));
-registerExtensions({cmd,store:{list:()=>extensionStore.list(),get:id=>extensionStore.get(id),candidate:(...args)=>extensionStore.candidate(...args),install:x=>extensionStore.install(x),setEnabled:(...args)=>extensionStore.setEnabled(...args),remove:id=>extensionStore.remove(id)},executor,tabs,isActive:id=>!closing&&id===active&&tabs.has(id),getWindow:()=>win,dialog,state});
-app.whenReady().then(()=>{store=createStore(app.getPath('userData'));workflowStore=createWorkflowStore(app.getPath('userData'));scriptStore=createScriptStore(app.getPath('userData'));extensionStore=createExtensionStore(app.getPath('userData'));gateway=createGateway({executor,store:workflowStore,isActive:id=>!closing&&id===active&&tabs.has(id),state});Menu.setApplicationMenu(null);win=new BrowserWindow({width:1200,height:850,icon:path.join(__dirname,'assets','zero-icon.png'),webPreferences:{preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true}});
+const datasetOps=createDatasetOperations(executor);
+const extensionManager=registerExtensions({cmd,store:{list:()=>extensionStore.list(),get:id=>extensionStore.get(id),candidate:(...args)=>extensionStore.candidate(...args),install:x=>extensionStore.install(x),setEnabled:(...args)=>extensionStore.setEnabled(...args),remove:id=>extensionStore.remove(id)},executor,tabs,isActive:id=>!closing&&id===active&&tabs.has(id),getWindow:()=>win,dialog,state});
+if(ownsProfile)app.on('second-instance',()=>{if(win&&!win.isDestroyed()&&!closing){if(win.isMinimized())win.restore();win.show();win.focus();}});
+if(ownsProfile)app.whenReady().then(()=>{store=createStore(app.getPath('userData'));workflowStore=createWorkflowStore(app.getPath('userData'));scriptStore=createScriptStore(app.getPath('userData'));extensionStore=createExtensionStore(app.getPath('userData'));gateway=createGateway({executor,store:workflowStore,isActive:id=>!closing&&id===active&&tabs.has(id),state});Menu.setApplicationMenu(null);win=new BrowserWindow({width:1200,height:850,icon:path.join(__dirname,'assets','zero-icon.png'),webPreferences:{preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true}});
 win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',e=>e.preventDefault());
 registerIpc({ipcMain,win,clipboard,store,registry,executor,tabs,current,snapshot,state,hasActive:()=>tabs.has(active),isClosing:()=>closing,applyBounds:value=>{if((!value.width||!value.height)&&(bounds.width>0&&bounds.height>0)){current().workflowChallenge=null;current().securityChallenge=null;current().extensionChallenge=null;current().extensionInstall=null;executor.abort(current());void recorder.pause(current());}bounds=value;if(current().retiring||current().contents.isDestroyed())return;const view=current().view;view.setBounds(bounds);view.setVisible(bounds.width>0&&bounds.height>0);}});
 registerWorkflowLibrary({ipcMain,win,dialog,executor,current,store:workflowStore,recording:recorder.preview,isTrusted:e=>!closing&&isTrustedSender(win.webContents,e)});

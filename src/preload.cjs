@@ -1,7 +1,7 @@
 'use strict';
 const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('zero',{
-  command:line=>ipcRenderer.invoke('zero:command',line),
+  command:(line,expected)=>ipcRenderer.invoke('zero:command',line,expected),
   bounds:bounds=>ipcRenderer.send('zero:bounds',bounds),
   getCommands:()=>ipcRenderer.invoke('zero:get-commands'),
   paste:()=>ipcRenderer.invoke('zero:paste'),
@@ -10,8 +10,8 @@ contextBridge.exposeInMainWorld('zero',{
   getSettings:()=>ipcRenderer.invoke('zero:get-settings'),
   saveSettings:settings=>ipcRenderer.invoke('zero:save-settings',settings),
   getLibrary:()=>ipcRenderer.invoke('zero:get-library'),
-  libraryAction:action=>ipcRenderer.invoke('zero:library-action',action),
-  scriptLibrary:request=>ipcRenderer.invoke('zero:script-library',request),
-  workflowLibrary:request=>ipcRenderer.invoke('zero:workflow-library',request),
+  libraryAction:(action,expected)=>ipcRenderer.invoke('zero:library-action',action,expected),
+  scriptLibrary:(request,expected)=>ipcRenderer.invoke('zero:script-library',request,expected),
+  workflowLibrary:(request,expected)=>ipcRenderer.invoke('zero:workflow-library',request,expected),
   copy:text=>ipcRenderer.invoke('zero:copy',text)
 });

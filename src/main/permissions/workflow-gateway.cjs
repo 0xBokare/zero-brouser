@@ -1,6 +1,7 @@
 'use strict';
 const {CommandError,guard}=require('../../core/commands.cjs');
 const workflow=require('../../core/workflows.cjs');
+const {currentDataset,commitDataset}=require('../../core/datasets.cjs');
 function currentOrigin(tab){try{return new URL(tab.contents.getURL()).origin;}catch{return null;}}
 function checkTarget(tab,origin,document,allowInitialNavigation,isActive){
  if(!isActive(tab.id)||tab.private||tab.retiring||tab.contents.isDestroyed()||tab.contents.isCrashed()||!tab.isInteractive()||tab.frameSelection||tab.watch||tab.recorder?.status==='recording')
@@ -15,19 +16,20 @@ function createGateway({executor,store,isActive,state}){
   checkTarget(tab,p.workflow.origin,tab.refs.document,p.workflow.steps[0].action==='open',isActive);
   const job=executor.jobs.get(tab.id);
   if(!job||job.name!=='workflow run'||job.controller.signal!==signal)throw new CommandError('DENIED','Workflow must own the active executor lock');
-  tab.workflowScope={origin:p.workflow.origin};
-  try{return await workflow.execute(p,tab,signal,{
+  tab.workflowScope={origin:p.workflow.origin};job.datasetOwner={producer:'workflow',producerId:id};
+  try{const status=await workflow.execute(p,tab,signal,{operationId:job.operationId,
    check:(t,origin,doc,allow)=>checkTarget(t,origin,doc,allow,isActive),
+   finalize:()=>commitDataset(tab,job,signal),
    progress:value=>{tab.workflowStatus=value;state();},
    invoke:async(op,s,caps)=>{
     guard(s);
     if(!caps.includes(op.cap))throw new CommandError('DENIED','Workflow capability denied');
-    if(op.name.startsWith('data ')&&tab.dataset.origin!==p.workflow.origin)throw new CommandError('DENIED','Dataset is outside the authorized origin');
+    if(op.name.startsWith('data ')&&currentDataset(tab,job).origin!==p.workflow.origin)throw new CommandError('DENIED','Dataset is outside the authorized origin');
     job.allowNavigation=Boolean(op.navigation);
     try{return await executor.invoke(tab,op.name,op.args,s,caps);}
     finally{job.allowNavigation=false;}
    }
-  });}finally{tab.workflowScope=null;job.allowNavigation=false;state();}
+  });if(status.status!=='completed')throw new CommandError('DENIED','Workflow did not complete');return status;}finally{job.datasetStage=null;job.datasetOwner=null;tab.workflowScope=null;job.allowNavigation=false;state();}
  }
  function navigationAllowed(tab,url,isMainFrame=true){
   if(!tab.workflowScope||!isMainFrame)return true;

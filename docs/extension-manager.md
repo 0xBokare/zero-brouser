@@ -10,4 +10,7 @@ Six real bundled packages:
 - Network Summary: retained current-origin request statuses, resource types, encoded byte sums and observed duration means.
 - Page Auditor: combined page, form, header and transport observations; use Security for reviewed findings report.
 
-Bundled packages are not auto-installed. Local package updates only; bundled revisions arrive with the application. No online catalog, executable plugins, arbitrary network access or publisher verification. No private-session manager/execution. Review data before sharing.
+Bundled packages are not auto-installed. Bundled revisions arrive with the application and require explicit review if their installed definition changes. No online catalog, executable plugins, arbitrary network access or publisher verification. No private-session manager/execution. Review data before sharing.
+
+## Compatibility recovery
+Changed bundled definitions and incompatible packages remain installed but quarantined, disabled and marked review required. Compatible unrelated packages remain usable. Use Review replacement package to inspect and confirm a compatible bundled definition or select a local replacement. Confirmation installs disabled; explicitly enable and prepare a new execution. No automatic replacement or permission escalation.

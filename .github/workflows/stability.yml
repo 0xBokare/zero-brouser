@@ -1,0 +1,49 @@
+name: Bounded stability qualification
+on:
+  push:
+    paths:
+      - tests/stability-probe.cjs
+      - scripts/stability.sh
+      - .github/workflows/stability.yml
+  workflow_dispatch:
+    inputs:
+      cycles:
+        description: Iterations (1–300)
+        default: '300'
+        type: string
+permissions:
+  contents: read
+jobs:
+  soak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: node scripts/verify-lock.cjs && npm ci && npm run renderer:build
+      - run: |
+          node node_modules/electron/install.js
+          test -f node_modules/electron/dist/chrome-sandbox
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+          source=/etc/apt/sources.list.d/ubuntu.sources
+          opts=(-o "Dir::Etc::sourcelist=$source" -o "Dir::Etc::sourceparts=-" -o "Acquire::Retries=3")
+          sudo apt-get "${opts[@]}" update
+          sudo apt-get "${opts[@]}" install -y openbox wmctrl
+      - name: Run bounded two-logical-CPU synthetic soak
+        env:
+          ZERO_SOAK_CYCLES: ${{ inputs.cycles || '300' }}
+        run: |
+          [[ "$ZERO_SOAK_CYCLES" =~ ^[0-9]+$ ]]
+          test "$ZERO_SOAK_CYCLES" -ge 1 && test "$ZERO_SOAK_CYCLES" -le 300
+          cpus=$(python3 -c 'import os; print(",".join(map(str,sorted(os.sched_getaffinity(0))[:2])))')
+          xvfb-run -a bash -e -c 'openbox >/tmp/zero-soak-wm.log 2>&1 & for i in $(seq 1 50); do wmctrl -m >/dev/null 2>&1 && break; sleep .1; done; wmctrl -m; taskset -c "$1" bash scripts/stability.sh' _ "$cpus"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: stability-diagnostics
+          path: test-diagnostics/

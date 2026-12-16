@@ -29,9 +29,44 @@ async function physicalProbe(){
   console.log('PHYSICAL_POINTER_DIAGNOSTICS',JSON.stringify({x,y,...data}));
   fs.writeFileSync(path.join(process.cwd(),'test-diagnostics','physical-pointer.json'),JSON.stringify({x,y,...data},null,2));
 }
+
+// Phase 7.1: real child Electron processes share or isolate profiles.
+async function profileRegression(url){
+ const {spawn}=require('node:child_process');
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'zero-profile-regression-'));
+ const shared=path.join(root,'shared'),independent=path.join(root,'independent');
+ fs.mkdirSync(shared);fs.mkdirSync(independent);
+ const file=path.join(shared,'zero-extensions.json');
+ const catalog=require('../src/core/extensions/catalog.cjs').catalog();
+ const legacy=JSON.stringify([{manifest:{...catalog[0],description:'Historical bundled definition'},source:'bundled',enabled:true},{manifest:catalog[1],source:'bundled',enabled:true}]);
+ fs.writeFileSync(file,legacy);
+ const children=[];
+ function launch(profile,mode){
+  const child=spawn(process.execPath,[path.join(__dirname,'profile-probe.cjs'),profile,mode,url],{stdio:['ignore','pipe','pipe']});
+  let stdout='',stderr='';child.stdout.on('data',b=>{stdout=(stdout+b).slice(-65536);});child.stderr.on('data',b=>{stderr=(stderr+b).slice(-65536);});
+  const done=new Promise(resolve=>{child.once('error',e=>resolve({error:e}));child.once('exit',(code,signal)=>resolve({code,signal}));});
+  const entry={child,done,output:()=>stdout+'\nSTDERR:\n'+stderr,ready:()=>stdout.split('\n').some(line=>{if(!line.startsWith('PROFILE_EVENT '))return false;try{return JSON.parse(line.slice(14)).event==='ready';}catch{return false;}})};children.push(entry);return entry;
+ }
+ async function bounded(p,condition,ms){let timer;try{return await Promise.race([condition,p.done.then(result=>{throw Error('Child exited before readiness: '+JSON.stringify(result)+'\n'+p.output());}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Child readiness deadline\n'+p.output())),ms);})]);}finally{clearTimeout(timer);}}
+ async function finished(p){let timer;try{const result=await Promise.race([p.done,new Promise(resolve=>{timer=setTimeout(()=>resolve({timeout:true}),45000);})]);assert.equal(result.code,0,JSON.stringify(result)+' '+p.output());}finally{clearTimeout(timer);}}
+ async function ready(p){let stopped=false;try{await bounded(p,(async()=>{while(!stopped){if(p.ready())return;await delay(100);}})(),60000);}finally{stopped=true;}}
+ try{
+  const primary=launch(shared,'primary');
+  await ready(primary);
+  assert.equal(fs.readFileSync(file+'.phase6.bak','utf8'),legacy);
+  const snapshot=fs.readFileSync(file,'utf8');
+  const secondary=launch(shared,'secondary');await finished(secondary);
+  assert.equal(fs.readFileSync(file,'utf8'),snapshot);
+  const separate=launch(independent,'independent');await finished(separate);assert(separate.output().includes('PROFILE_INDEPENDENT_VERIFIED'));
+  fs.writeFileSync(path.join(shared,'finish-probe'),'done');await finished(primary);
+  const restart=launch(shared,'restart');await finished(restart);assert(restart.output().includes('PROFILE_RESTART_VERIFIED'));
+  console.log('PHASE7_PROFILE_REGRESSION migration quarantine recovery secondary exit independent profile restart verified');
+ }catch(e){for(const p of children)console.error('PROFILE_CHILD_DIAGNOSTIC',p.output());throw e;}finally{for(const p of children)if(p.child.exitCode===null&&p.child.signalCode===null)p.child.kill('SIGKILL');await Promise.all(children.map(p=>p.done));fs.rmSync(root,{recursive:true,force:true});}
+}
+
 let testTeardownReady=false;
 app.on('before-quit',e=>{if(!testTeardownReady)e.preventDefault();});
-const watchdog=setTimeout(()=>{console.error('Desktop watchdog timed out');app.exit(1);},180000);
+const watchdog=setTimeout(()=>{console.error('Desktop watchdog timed out');app.exit(1);},300000);
 async function main(){await new Promise(r=>server.listen(0,'127.0.0.1',r));require('../src/main.cjs').authorizeFixture('http://127.0.0.1:'+server.address().port);await app.whenReady();const w=await until(()=>BrowserWindow.getAllWindows()[0]);await until(()=>w.webContents.executeJavaScript('Boolean(window.zero && document.querySelector("#tabs button"))').catch(()=>false));
 assert(await w.webContents.executeJavaScript('Boolean(document.querySelector("[data-renderer=react]")&&document.querySelector(".xterm"))'),'React and xterm must be mounted');
 const ui=script=>w.webContents.executeJavaScript(script);
@@ -56,6 +91,17 @@ async function viewMatches(){
   return view&&JSON.stringify(view.getBounds())===JSON.stringify(rect);
 }
 const run=line=>w.webContents.executeJavaScript('window.zero.command('+JSON.stringify(line)+')');const ok=async line=>{const r=await run(line);assert.equal(r.ok,true,JSON.stringify(r));return r.data;};const url='http://127.0.0.1:'+server.address().port;
+await until(()=>ui('Boolean(document.querySelector(".onboarding-banner"))'));
+await screenshot('zero-phase75-first-run');
+await ui('Array.from(document.querySelectorAll(".onboarding-banner button")).find(b=>b.textContent==="Dismiss").click()');
+await until(()=>ui('!document.querySelector(".onboarding-banner")'));assert.equal((await ui('window.zero.getSettings()')).onboardingDismissed,true);
+await ui('document.querySelector("[title=Help]").click()');await until(()=>ui('Boolean(document.querySelector(".help-workspace")&&document.querySelector(".help-steps li"))'));
+await screenshot('zero-phase75-help');
+await ui(`(()=>{const f=document.querySelector('#command-search');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(f,'data.read');f.dispatchEvent(new Event('input',{bubbles:true}));})()`);await until(()=>ui('document.querySelectorAll(".help-group article").length>0&&Array.from(document.querySelectorAll(".help-group article")).every(e=>e.textContent.includes("data.read"))'));
+const registrySpecs=await ui('window.zero.getCommands()');for(const name of ['page info','page scan','element list','extract table','data list','data preview','extension list'])assert(registrySpecs.some(c=>c.name===name&&c.min===0),name);
+await ui('Array.from(document.querySelectorAll(".help-workspace button")).find(b=>b.textContent==="Open local demo").click()');await until(async()=> (await run('page title')).data==='Zero onboarding demo');
+assert((await ok('extract table')).length>0);assert.equal((await ok('network status')).mode,'stopped');
+console.log('PHASE7_ONBOARDING_REGRESSION first run, persisted dismissal, reopened help, registry examples and local demo verified');
 await ok('open '+url);assert.equal(await ok('page title'),'Zero local demo');const page=await until(()=>webContents.getAllWebContents().find(c=>c.getURL().startsWith(url)));assert.equal(await page.executeJavaScript('typeof require'),'undefined');assert.equal(await page.executeJavaScript('typeof window.zero'),'undefined');const prefs=page.getLastWebPreferences();assert.equal(prefs.sandbox,true);assert.equal(prefs.nodeIntegration,false);assert.equal(prefs.contextIsolation,true);assert.equal(prefs.webSecurity,true);
 const outsider=new BrowserWindow({show:false,webPreferences:{preload:path.join(__dirname,'unauthorized-preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false}});await outsider.loadURL('data:text/html,<title>IPC negative test</title>');assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorized()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedSettings()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedClipboard()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedWorkflowLibrary()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedNetwork()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedSecurity()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedExtension()'),/Untrusted IPC sender/);outsider.destroy();
 diagnosticPage=page;diagnosticWindow=w;
@@ -447,7 +493,7 @@ assert((await ok('network list')).every(r=>r.method!=='POST'),'Local test must n
 const captured=await ok('network status');assert(captured.count>=5);
 const activeBefore=(await ui('window.zero.getState()')).active;const other=await ok('tab new');assert.equal((await ok('network status')).count,0);await ok('tab close '+other);await ok('tab switch '+activeBefore);
 assert.equal((await ok('network status')).count,captured.count);
-const priv=await ok('tab private');assert.equal((await run('network start')).code,'DENIED');assert.equal((await run('security cookies')).code,'DENIED');assert.equal((await run('extension list')).code,'DENIED');assert.equal((await run('extension install zero.table-exporter')).code,'DENIED');await ok('tab close '+priv);await ok('tab switch '+activeBefore);
+const priv=await ok('tab private');await ok('open '+url+'/private-fixture-7-4');await ui('document.querySelector("#terminal").dataset.privateProbe="private-session-marker"');assert.equal((await run('network start')).code,'DENIED');assert.equal((await run('security cookies')).code,'DENIED');assert.equal((await run('extension list')).code,'DENIED');assert.equal((await run('extension install zero.table-exporter')).code,'DENIED');await ok('tab close '+priv);await ok('tab switch '+activeBefore);await until(()=>ui('!document.querySelector("#terminal").dataset.privateProbe'));assert(!(await ui('window.zero.getLibrary()')).history.some(x=>x.url.includes('private-fixture-7-4')));console.log('PHASE7_PRIVACY_REGRESSION private terminal session discarded and history excluded');
 await ok('network pause');const beforePause=(await ok('network status')).count;await workflowPage.executeJavaScript("fetch('/network-delay').then(r=>r.text())");assert.equal((await ok('network status')).count,beforePause);
 await ui('document.querySelector("[title=Network]").click()');await until(()=>ui('document.querySelector(".network-workspace tbody")?.rows.length>0'));await screenshot('zero-phase5-network');
 await ui('document.querySelector("[title=Security]").click()');await until(()=>ui('document.querySelector(".security-workspace")?.textContent.includes("Reviewed findings")'));await until(()=>ui('document.querySelectorAll(".security-workspace .finding").length>0'));await screenshot('zero-phase5-security');
@@ -475,6 +521,20 @@ await ok('extension filter zero.table-exporter column1 Alpha');await ok('extensi
 const extensionCSV=path.join(profile,'extension-table.csv'),csvPromise=run('extension export zero.table-exporter csv');
 try{await workflowDialog(/Export dataset/i,extensionCSV,true);await until(()=>fs.existsSync(extensionCSV));assert((await csvPromise).ok);}catch(e){nativeKey('Escape');await csvPromise.catch(()=>{});throw e;}
 assert(fs.readFileSync(extensionCSV,'utf8').includes('Alpha'));assert(!fs.readFileSync(extensionCSV,'utf8').includes('Beta'));
+// Phase 7.2: equal-content replacement is not extension authorization.
+await runExtension('zero.table-exporter');
+const reviewedRows=(await ok('extension preview zero.table-exporter')).rows;
+const reviewedData=await ok('data list');assert.equal(reviewedData.producer,'extension');
+await ok('extract table');const manualData=await ok('data list');
+assert.equal(manualData.producer,'manual');assert.notEqual(manualData.datasetId,reviewedData.datasetId);
+assert.deepEqual((await ok('data preview')).rows,reviewedRows);
+assert.equal((await run('extension export zero.table-exporter csv')).code,'UNAVAILABLE');
+await ui('document.querySelector("[title=Datasets]").click()');await until(()=>ui('Boolean(document.querySelector(".dataset-workspace .dataset-table")&&document.querySelector(".dataset-workspace").textContent.includes("manual"))'));
+await screenshot('zero-phase7-dataset-workspace');await ui('document.querySelector("[title=Browser]").click()');await until(()=>w.contentView.children.find(v=>v.webContents===workflowPage)?.getBounds().width>0);
+await runExtension('zero.table-exporter');const ownershipDefinition={version:1,name:'Ownership replacement fixture',origin:url,steps:[{action:'extract',kind:'table'}]};const ownershipRow=await ui('window.zero.workflowLibrary('+JSON.stringify({action:'save',id:null,workflow:ownershipDefinition})+')');
+await ok((await ok('workflow prepare '+ownershipRow.id)).command);assert.equal((await ok('data list')).producer,'workflow');assert.equal((await run('extension export zero.table-exporter csv')).code,'UNAVAILABLE');
+await ui('window.zero.workflowLibrary('+JSON.stringify({action:'delete',id:ownershipRow.id})+')');
+console.log('PHASE7_DATASET_REGRESSION manual and workflow replacement revoke extension export; dataset workspace verified');
 const linkResult=await runExtension('zero.link-collector');assert(linkResult.outputs.some(o=>o.operation==='data deduplicate'));const linkPreview=await ok('extension preview zero.link-collector');assert.equal(linkPreview.rows.filter(row=>row.text==='Sample data').length,1);assert(linkPreview.rows.every(row=>row.href===url));
 assert.equal((await run('extension export zero.table-exporter json')).code,'UNAVAILABLE');
 const headersExt=await runExtension('zero.header-analyzer');assert(headersExt.outputs[0].data.available);assert(headersExt.outputs[0].data.findings.some(f=>f.evidence==='x-content-type-options: nosniff'));
@@ -506,12 +566,55 @@ await ok('extension remove '+localPackage.id);assert.equal((await run('extension
 await ui('document.querySelector("[title=Extensions]").click()');await until(()=>ui('document.querySelectorAll(".extension-workspace .library-row").length===6'));
 await ui('Array.from(document.querySelectorAll(".extension-workspace .library-row")).find(b=>b.textContent.includes("Page Auditor")).click()');
 await ui('Array.from(document.querySelectorAll(".extension-workspace button")).find(b=>b.textContent==="Review run").click()');await until(()=>ui('document.querySelector(".extension-workspace")?.textContent.includes("Explicit approval")'));await screenshot('zero-phase6-extension-approval');
-await ui('Array.from(document.querySelectorAll(".extension-workspace button")).find(b=>b.textContent==="Confirm reviewed action").click()');await until(()=>ui('document.querySelector(".extension-workspace")?.textContent.includes("Result preview")'));await screenshot('zero-phase6-extension-manager');
+await until(()=>ui('Array.from(document.querySelectorAll(".extension-workspace button")).some(b=>b.textContent==="Confirm reviewed action"&&!b.disabled)'));await ui('Array.from(document.querySelectorAll(".extension-workspace button")).find(b=>b.textContent==="Confirm reviewed action").click()');await until(()=>ui('document.querySelector(".extension-workspace")?.textContent.includes("Result preview")'));await screenshot('zero-phase6-extension-manager');
 const tabApproval=await ok('extension prepare zero.page-auditor');const extTab=await ok('tab new');await ok('open '+url);assert.equal((await run(tabApproval.command)).code,'DENIED');await ok('tab close '+extTab);await ok('tab switch '+activeBefore);assert.equal((await run(tabApproval.command)).code,'DENIED');
 await ui('document.querySelector("[title=Browser]").click()');await until(()=>w.contentView.children.find(v=>v.webContents===workflowPage)?.getBounds().width>0);
 const detachApproval=await ok('extension prepare zero.page-auditor');workflowPage.debugger.detach();assert.equal((await run(detachApproval.command)).code,'DENIED');
 console.log('Phase 6 six real built-in extensions, local native install/update, permission review, cancellation, tab scope, export and manager UI verified');
 await ok('network start');workflowPage.debugger.detach();await until(async()=> (await ok('network status')).mode==='stopped');await ok('network start');await ok('network stop');console.log('Phase 5 native network capture, redirects, failure, redaction, tab privacy, passive findings, authorized markers and report exports verified');
+// Native stale-export regression: navigation invalidates data while save dialog is open.
+await runExtension('zero.table-exporter');
+const staleDatasetPath=path.join(profile,'stale-extension-export.csv'),staleDatasetExport=run('extension export zero.table-exporter csv');
+try{
+ await until(()=>{try{return /Export dataset/i.test(execFileSync('xdotool',['getactivewindow','getwindowname'],{timeout:1000}).toString());}catch{return false;}});
+ await workflowPage.loadURL(url);
+ await workflowDialog(/Export dataset/i,staleDatasetPath,true);
+ const rejected=await staleDatasetExport;assert.equal(rejected.ok,false);assert(['CANCELLED','STALE','UNAVAILABLE','DENIED'].includes(rejected.code));assert(!fs.existsSync(staleDatasetPath));
+ assert.equal((await ok('data list')).rowCount,0);
+ console.log('PHASE7_EXPORT_DIALOG_REGRESSION navigation during native save rejects write');
+}catch(e){nativeKey('Escape');await staleDatasetExport.catch(()=>{});throw e;}
+// Phase 7.3: actual IPC denies an obsolete renderer context after switching and navigation.
+const uiScopeState=await ui('window.zero.getState()');const uiScopeTab=uiScopeState.tabs.find(t=>t.id===uiScopeState.active);const oldUiScope={tabId:uiScopeTab.id,documentId:uiScopeTab.document};
+const newUiTab=await ok('tab new');assert.notEqual(newUiTab,oldUiScope.tabId);
+await assert.rejects(ui('window.zero.command("page title",'+JSON.stringify(oldUiScope)+')'),/Active document changed/);
+await ok('tab close '+newUiTab);await ok('tab switch '+oldUiScope.tabId);await workflowPage.loadURL(url+'/zero-security-lab.html');
+await assert.rejects(ui('window.zero.command("page title",'+JSON.stringify(oldUiScope)+')'),/Active document changed/);
+await ui('document.querySelector("[title=Extensions]").click()');await until(()=>ui('document.querySelectorAll(".extension-workspace .library-row").length===6'));
+await ui('Array.from(document.querySelectorAll(".extension-workspace .library-row")).find(b=>b.textContent.includes("Table Exporter")).click()');assert(await ui('Array.from(document.querySelectorAll(".extension-workspace button")).find(b=>b.textContent==="Review result").disabled'));
+await ui('document.querySelector("[title=Network]").click();document.querySelector("[title=Security]").click();document.querySelector("[title=Browser]").click()');
+await until(()=>ui('document.querySelector("[title=Browser]").getAttribute("aria-pressed")==="true" && !document.querySelector(".security-workspace")'));
+await screenshot('zero-phase7-context-ui');console.log('PHASE7_UI_CONTEXT_REGRESSION stale tab and document dispatch denied; stale result disabled; rapid workspace switch verified');
+// About information and native compact-window controls are measured from the actual renderer.
+const about=(await ui('window.zero.getState()')).about;assert.equal(about.version,require('../package.json').version);assert.equal(about.electron,process.versions.electron);assert.equal(about.chromium,process.versions.chrome);
+await ui('document.querySelector("[title=Help]").click()');await until(()=>ui('document.querySelector(".help-workspace")?.textContent.includes("About Zero Brouser")'));
+for(const [width,height] of [[1024,768],[1280,720],[1366,768],[1920,1080]]){
+ w.setContentSize(width,height);await delay(180);
+ const layout=await ui('(()=>({width:innerWidth,height:innerHeight,sidebar:!!document.querySelector(".activity"),terminal:document.querySelector("#terminal").getBoundingClientRect().height,workspace:document.querySelector("#viewport").getBoundingClientRect().height,controls:[...document.querySelectorAll(".activity button")].every(b=>b.textContent.trim()||b.title)}))()');
+ assert(layout.sidebar&&layout.controls&&layout.terminal>0&&layout.workspace>0);console.log('PHASE7_LAYOUT '+JSON.stringify({requested:[width,height],actual:layout}));await screenshot('zero-release-help-'+width+'x'+height);
+}
+w.setSize(1000,700);
+const accessibility=[];
+for(const title of ['Browser','Workflows','Scripts','Operations','Network','Security','Extensions','Datasets','History and bookmarks','Settings','Help']){
+ await ui('document.querySelector('+JSON.stringify('[title="'+title+'"]')+').click()');
+ await until(()=>ui('document.querySelector('+JSON.stringify('[title="'+title+'"]')+').getAttribute("aria-pressed")==="true"'));
+ await delay(100);w.webContents.focus();
+ const observation=await ui(`(()=>{const visible=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';const name=e=>(e.getAttribute('aria-label')||[...(e.labels||[])].map(l=>l.textContent).join(' ')||e.getAttribute('title')||e.textContent||e.getAttribute('placeholder')||'').trim();const controls=[...document.querySelectorAll('#viewport button,#viewport input,#viewport select,#viewport textarea,.activity button')].filter(visible);const missing=controls.filter(e=>!name(e)).map(e=>({tag:e.tagName,type:e.type}));const button=document.querySelector('.activity button[aria-pressed=true]');button.focus();const focus=getComputedStyle(button).outlineStyle!=='none';return {heading:document.querySelector('#viewport h1')?.textContent||'',controls:controls.length,missing,focus,active:document.activeElement===button};})()`);
+ accessibility.push({workspace:title,...observation});console.log('PHASE7_ACCESSIBILITY_SCOPE '+JSON.stringify({workspace:title,...observation}));assert(observation.active&&observation.focus,'Workspace control focus must be visible: '+title);await screenshot('zero-release-workspace-'+title.toLowerCase().replaceAll(' ','-'));
+}
+fs.writeFileSync(path.join('test-diagnostics','accessibility-observations.json'),JSON.stringify(accessibility,null,2));console.log('PHASE7_ACCESSIBILITY '+JSON.stringify(accessibility));
+await ui('document.querySelector("[title=Browser]").click()');await until(()=>ui('document.querySelector("[title=Browser]").getAttribute("aria-pressed")==="true"'));
+console.log('PHASE7_ABOUT_LAYOUT_REGRESSION runtime versions and responsive workspace checked');
+await profileRegression(url);
 await ok('network start'); // Teardown must dispose active capture as well.
 await ok('page watch start');
 const pendingAtShutdown=run('wait text "Never appears during shutdown" 15000').catch(()=>null);

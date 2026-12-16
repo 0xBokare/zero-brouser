@@ -6,3 +6,6 @@ Operations monitor reports tab, origin, workflow name, operation ID, elapsed tim
 
 ## Phase 4.1
 Parameter values bind only during preparation, never written to workflow store. The bound definition is transient and approval remains tied to the saved definition digest. The preview lists destinations, semantic targets, branch paths, actions and capabilities with redacted values. Review the saved definition and supplied values before approval. Native import validates the selected regular file with bounded UTF-8 reads, rejects invalid/oversized files and never executes. Workflow editor validates schema and offers runtime-value fields and conversion of recorder placeholders.
+
+## Phase 7.2
+Nested extraction and transformations inherit the approved workflow ID and executor operation ID. A single bounded job-local stage is committed only at interpreter finalization after scope checks; cancellation/failure discards it. Navigation clears data from the prior document. Assertions read the current workflow stage where present. Operation status reports the actual executor ID; no raw dataset content or parameters appear in progress logs.

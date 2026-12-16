@@ -16,19 +16,34 @@ cleanup() {
 trap cleanup EXIT
 for i in $(seq 1 50); do if wmctrl -m >/dev/null 2>&1; then break; fi; sleep 0.1; done
 wmctrl -m
-"$binary" --user-data-dir="$profile" > test-diagnostics/packaged-launch.log 2>&1 &
+label=$(basename "$binary")
+log="test-diagnostics/packaged-launch-$label.log"
+"$binary" --user-data-dir="$profile" > "$log" 2>&1 &
 pid=$!
 for i in $(seq 1 100); do
   kill -0 "$pid"
-  if wmctrl -l | grep -Fq 'Zero Brouser'; then
+  window=$(wmctrl -lp | awk -v pid="$pid" '$3 == pid && /Zero Brouser/ {print $1; exit}')
+  if [[ -n "$window" ]]; then
     if tr '\0' '\n' < "/proc/$pid/cmdline" | grep -Fxq -- '--no-sandbox'; then
       echo 'Packaged browser launched without sandbox'; exit 1
     fi
     echo 'Packaged Zero Brouser window observed'
-    exit 0
+    wmctrl -ic "$window"
+    for n in $(seq 1 200); do
+      if ! kill -0 "$pid" 2>/dev/null; then
+        wait "$pid"; pid=""
+        grep -q 'SHUTDOWN_STAGE drained' "$log"
+        grep -q 'SHUTDOWN_STAGE window-closed' "$log"
+        if grep -q SHUTDOWN_FAILED "$log"; then cat "$log"; exit 1; fi
+        echo 'PACKAGED_GRACEFUL_SHUTDOWN verified'
+        exit 0
+      fi
+      sleep .1
+    done
+    cat "$log"; echo 'Packaged graceful shutdown timed out'; exit 1
   fi
   sleep 0.1
 done
-cat test-diagnostics/packaged-launch.log
+cat "$log"
 echo 'Packaged window not observed'
 exit 1

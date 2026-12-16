@@ -1,0 +1,36 @@
+name: Internal release candidate
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Exact 40-character source commit SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  validate-input:
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          REVISION: ${{ inputs.revision }}
+        run: '[[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]'
+  verify:
+    needs: validate-input
+    uses: ./.github/workflows/ci.yml
+    with:
+      revision: ${{ inputs.revision }}
+  eligibility:
+    needs: verify
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: internal-release-candidate
+          path: candidate
+      - run: |
+          cd candidate
+          sha256sum -c SHA256SUMS
+          node -e 'const a=require("./npm-audit.json"); if(a.metadata.vulnerabilities.total!==0) throw Error("Dependency advisories block publication")'
+          echo 'Publication requires independent review, physical acceptance, complete SBOM and explicit maintainer approval; no publish job exists.'
+          exit 1

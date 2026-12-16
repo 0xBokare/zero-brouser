@@ -5,15 +5,19 @@ export const workflowApprovalSchema=z.object({approvalRequired:z.literal(true),c
 export type WorkflowApproval=z.infer<typeof workflowApprovalSchema>;
 export type ScriptLibraryRequest={action:'list'|'import'}|{action:'validate';script:unknown}|{action:'save';id:string|null;script:unknown}|{action:'delete'|'export';id:string};
 export type WorkflowLibraryRequest={action:'list'|'import'|'recording'}|{action:'validate';workflow:unknown}|{action:'save';id:string|null;workflow:unknown}|{action:'delete'|'export';id:string};
-export const tabSchema=z.object({id:z.number().int(),title:z.string(),url:z.string(),document:z.string(),scanGeneration:z.number().int(),loading:z.boolean(),private:z.boolean(),crashed:z.boolean(),busy:z.boolean(),blocked:z.boolean().optional(),watch:z.object({active:z.boolean(),dirty:z.boolean(),frameOrigin:z.string().nullable(),expiresAt:z.number().nullable()}).optional(),frameOrigin:z.string().nullable().optional(),workflowStatus:workflowStatusSchema.nullable().optional(),recorderStatus:z.object({status:z.enum(['recording','paused','stopped']),steps:z.number(),origin:z.string()}).nullable().optional()});
-export const stateSchema=z.object({revision:z.number().int(),active:z.number().int(),tabs:z.array(tabSchema)});
+export const datasetStateSchema=z.object({datasetId:z.string().nullable(),revision:z.number().nullable(),producer:z.enum(['manual','workflow','extension']).nullable(),collecting:z.boolean()});
+export type DatasetState=z.infer<typeof datasetStateSchema>;
+export const tabSchema=z.object({datasetState:datasetStateSchema.optional(),id:z.number().int(),title:z.string(),url:z.string(),document:z.string(),scanGeneration:z.number().int(),loading:z.boolean(),canGoBack:z.boolean().optional(),canGoForward:z.boolean().optional(),private:z.boolean(),crashed:z.boolean(),busy:z.boolean(),blocked:z.boolean().optional(),watch:z.object({active:z.boolean(),dirty:z.boolean(),frameOrigin:z.string().nullable(),expiresAt:z.number().nullable()}).optional(),frameOrigin:z.string().nullable().optional(),workflowStatus:workflowStatusSchema.nullable().optional(),recorderStatus:z.object({status:z.enum(['recording','paused','stopped']),steps:z.number(),origin:z.string()}).nullable().optional()});
+export const aboutSchema=z.object({version:z.string(),electron:z.string(),chromium:z.string(),license:z.literal('MIT')});
+export type About=z.infer<typeof aboutSchema>;
+export const stateSchema=z.object({about:aboutSchema.optional(),revision:z.number().int(),active:z.number().int(),tabs:z.array(tabSchema)});
 export const elementSchema=z.object({id:z.string(),tabId:z.number().optional(),documentId:z.string().optional(),scanGeneration:z.number().optional(),name:z.string(),type:z.string(),tag:z.string(),connected:z.boolean(),visible:z.boolean(),enabled:z.boolean(),readOnly:z.boolean(),sensitive:z.boolean(),inputType:z.string(),rect:z.object({x:z.number(),y:z.number(),width:z.number(),height:z.number()}),hit:z.boolean(),shadow:z.boolean().optional(),frameId:z.string().optional(),frameDocument:z.string().optional(),frameOrigin:z.string().optional(),supportedActions:z.array(z.string()).optional(),editable:z.boolean().optional()});
 export const scanSchema=z.object({elements:z.array(elementSchema)});
 export const frameSchema=z.object({id:z.string(),origin:z.string(),main:z.boolean(),supported:z.boolean(),selected:z.boolean()});
 export type FrameChoice=z.infer<typeof frameSchema>;
 export const resultSchema=z.object({ok:z.boolean(),operationId:z.string(),tabId:z.number(),documentId:z.string(),scanGeneration:z.number(),command:z.string().optional(),durationMs:z.number(),message:z.string(),code:z.string().optional(),data:z.unknown().optional()});
 export const commandSchema=z.object({name:z.string(),description:z.string(),min:z.number(),max:z.number(),capabilities:z.array(z.string()),sensitive:z.boolean().optional(),example:z.string().optional()});
-export const settingsSchema=z.object({homepage:z.string(),searchEngine:z.enum(['duckduckgo','google','bing']),theme:z.enum(['dark','light']),terminalFontSize:z.number().int().min(11).max(24),inspectorVisible:z.boolean(),inspectorWidth:z.number().int().min(240).max(600),terminalHeight:z.number().int().min(140).max(600),activityCollapsed:z.boolean(),defaultZoom:z.number().min(.75).max(2)});
+export const settingsSchema=z.object({homepage:z.string(),searchEngine:z.enum(['duckduckgo','google','bing']),theme:z.enum(['dark','light']),terminalFontSize:z.number().int().min(11).max(24),inspectorVisible:z.boolean(),inspectorWidth:z.number().int().min(240).max(600),terminalHeight:z.number().int().min(140).max(600),activityCollapsed:z.boolean(),rememberHistory:z.boolean().default(true),onboardingDismissed:z.boolean().default(false),defaultZoom:z.number().min(.75).max(2)});
 const entry=z.object({url:z.string(),title:z.string(),visitedAt:z.number()});
 export const librarySchema=z.object({history:z.array(entry),bookmarks:z.array(entry)});
 export type BrowserTab=z.infer<typeof tabSchema>;
@@ -23,9 +27,10 @@ export type CommandResult=z.infer<typeof resultSchema>;
 export type CommandSpec=z.infer<typeof commandSchema>;
 export type Settings=z.infer<typeof settingsSchema>;
 export type Library=z.infer<typeof librarySchema>;
-export type LibraryAction='toggle-bookmark'|'clear-history';
+export type LibraryAction='toggle-bookmark'|'clear-history'|'clear-bookmarks'|'clear-cache';
 export type Bounds={x:number;y:number;width:number;height:number};
 export interface InspectorSnapshot{operationId:string;tabId:number;documentId:string;scanGeneration:number;durationMs?:number;elements:ElementReference[]}
-export interface ZeroBridge{command(line:string):Promise<unknown>;bounds(b:Bounds):void;getState():Promise<unknown>;onState(fn:(state:unknown)=>void):()=>void;getCommands():Promise<unknown>;getSettings():Promise<unknown>;saveSettings(s:Settings):Promise<unknown>;getLibrary():Promise<unknown>;libraryAction(action:LibraryAction):Promise<unknown>;workflowLibrary(request:WorkflowLibraryRequest):Promise<unknown>;scriptLibrary(request:ScriptLibraryRequest):Promise<unknown>;copy(text:string):Promise<boolean>;paste():Promise<string>}
+export type ExpectedContext={tabId:number;documentId:string};
+export interface ZeroBridge{command(line:string,expected?:ExpectedContext):Promise<unknown>;bounds(b:Bounds):void;getState():Promise<unknown>;onState(fn:(state:unknown)=>void):()=>void;getCommands():Promise<unknown>;getSettings():Promise<unknown>;saveSettings(s:Settings):Promise<unknown>;getLibrary():Promise<unknown>;libraryAction(action:LibraryAction,expected?:ExpectedContext):Promise<unknown>;workflowLibrary(request:WorkflowLibraryRequest,expected?:ExpectedContext):Promise<unknown>;scriptLibrary(request:ScriptLibraryRequest,expected?:ExpectedContext):Promise<unknown>;copy(text:string):Promise<boolean>;paste():Promise<string>}
 declare global{interface Window{zero:ZeroBridge}}
 export function matchesSnapshot(s:InspectorSnapshot|null,t:BrowserTab|undefined):boolean{return Boolean(s&&t&&!t.loading&&!t.crashed&&s.tabId===t.id&&s.documentId===t.document&&s.scanGeneration===t.scanGeneration);}

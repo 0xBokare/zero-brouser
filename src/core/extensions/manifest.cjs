@@ -34,10 +34,20 @@ const schema=z.strictObject({
  permissions:z.array(z.enum(caps)).min(1).max(caps.length).refine(p=>new Set(p).size===p.length),
  entry:z.strictObject({type:z.literal('declarative'),steps:z.array(operation).min(1).max(MAX_OPERATIONS)})
 });
+// The v1 schema is frozen for canonical serialization and legacy validation.
+const appVersion=require('../../../package.json').version;
+const stable=String.raw`(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})`;
+// Absolute end assertion rejects trailing newlines as well as whitespace.
+const exact=new RegExp('^'+stable+'(?:-(?:alpha|beta|rc)\\.(?:0|[1-9]\\d{0,5}))?(?![\\s\\S])');
+const interval=new RegExp('^>=('+stable+') <('+stable+')(?![\\s\\S])');
+function compare(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]-y[i];return 0;}
+function validRange(range){if(typeof range!=='string'||range.length>80)return false;if(exact.test(range))return true;const m=interval.exec(range);return !!m&&compare(m[1],m[2])<0;}
+function compatible(m,current=appVersion){if(typeof current!=='string'||!exact.test(current))return false;const range=m.appVersion;if(!validRange(range))return false;if(exact.test(range))return range===current;const bounds=interval.exec(range);return !current.includes('-')&&compare(current,bounds[1])>=0&&compare(current,bounds[2])<0;}
+const schema2=schema.extend({manifestVersion:z.literal(2),appVersion:z.string().refine(validRange)});
 function validate(input){
  let json;try{json=JSON.stringify(input);}catch{}
  if(typeof json!=='string'||Buffer.byteLength(json)>MAX_PACKAGE)throw new CommandError('INVALID_EXTENSION','Package must be JSON within 64 KiB');
- const p=schema.safeParse(input);if(!p.success)throw new CommandError('INVALID_EXTENSION','Invalid manifest at '+p.error.issues[0].path.join('.'));
+ const p=(input?.manifestVersion===2?schema2:schema).safeParse(input);if(!p.success)throw new CommandError('INVALID_EXTENSION','Invalid manifest at '+p.error.issues[0].path.join('.'));
  const m=p.data,needed=new Set(m.entry.steps.flatMap(operations).map(o=>o.cap));
  let dataset=false;for(const s of m.entry.steps){if(['extractTable','extractLinks'].includes(s.action))dataset=true;else if(['deduplicate','preview','filter','sort'].includes(s.action)&&!dataset)throw new CommandError('INVALID_EXTENSION','Extract within this extension before dataset operations');}
  if([...needed].some(c=>!m.permissions.includes(c))||m.permissions.some(c=>!needed.has(c)&&c!=='data.export')||m.permissions.includes('data.export')&&!dataset)
@@ -47,4 +57,4 @@ function validate(input){
 const digest=m=>createHash('sha256').update(JSON.stringify(validate(m))).digest('hex');
 function newer(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]>y[i];return false;}
 function plan(m,origin){m=validate(m);return {workflow:{name:m.name+' v'+m.version,origin,steps:m.entry.steps},capabilities:m.permissions.filter(c=>c!=='data.export'),operationCount:m.entry.steps.length};}
-module.exports={validate,digest,newer,plan,operations,MAX_PACKAGE,MAX_OPERATIONS,DEADLINE,caps};
+module.exports={appVersion,validRange,compatible,validate,digest,newer,plan,operations,MAX_PACKAGE,MAX_OPERATIONS,DEADLINE,caps};

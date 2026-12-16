@@ -41,3 +41,36 @@
 - Fix literal Markdown evidence escaping, add exact-output and native export regression; bound tab count and capture cancellation cleanup.
 - Strict declarative extension manifest/catalog, reviewed atomic storage, installation/update lifecycle and reserved bundled IDs.
 - Extension Manager, shared interpreter/Executor capability checks, explicit execution approval, status/results, native reviewed dataset export, six bundled packages and regression tests.
+
+## Unreleased — Phase 7.1
+- Versioned extension compatibility and atomic legacy migration with exact backup, quarantine, fresh package review and explicit enabling.
+- Profile-scoped Electron single-instance protection, file/directory synchronization and fail-closed approval/result revocation.
+- Historical digest and downgrade regressions, injected write failures, native migration and profile restart coverage; condition-based profile synchronization and disposed debugger cleanup.
+- Version remains 0.0.1. Paired CI passed; Phase 7.1 closed.
+
+## Unreleased — Phase 7.2
+- Trusted operation context and explicit dataset UUID/revision/producer ownership, transactional workflow and extension staging, finalization before success.
+- Revalidate native export against exact dataset identity, document/origin and reviewed extension authority; preserve unrelated data on revocation.
+- Committed dataset workspace, pagination, transformations, export status, and operation monitor integration.
+- Cross-producer, failure-injection, lifecycle and native regression coverage. Final paired CI 49717725746 / 49717737024 passed 111/111 tests and all native/package checks; Phase 7.2 closed.
+
+### Phase 7.3 — UI reliability
+- Scope asynchronous workspace requests by context and channel; verify expected document at privileged IPC dispatch and after native dialogs.
+- Bind extension preview/actions to reviewed operation and dataset identity; improve accessible navigation, status and narrow workspace behavior.
+- Paired CI verified 114 tests and native context regression.
+
+### Phase 7.4 — internal security hardening
+- Tab-isolated terminal sessions, private history exclusion, future history recording preference and explicit history clear confirmation.
+- Native export context checks and isolated HTTPS trust/mismatch/untrusted certificate regression.
+- Generated dependency remediation: electron-builder 26.18.1, tar 8.1.9, minimatch 11.0.10, semver 7.8.6 scoped overrides. Verified remaining 10 moderate packaging findings; public release blocked.
+
+### Phase 7.5 — onboarding and instrumentation
+- Persistent dismissible welcome guide, searchable trusted command registry, explicit loopback practice page, tab context and catalog completion, browser shortcuts.
+- Reproducible native synthetic benchmarks and bounded independent inspection batches. Final paired CI 49721385396 / 49721390868 verified 121 tests, all native and Linux packaging gates; measured scan latency 54.7% lower on matching runner CPU models. Internal scope verified; remaining dependency and release gates documented.
+
+### Phase 7.6 — internal candidate engineering
+- Replace legacy Builder with checksum-pinned Electron Packager Linux pipeline; final installed full/prod npm audit zero.
+- Atomic restricted export replacement, fatal UTF-8 migration, simulated alpha compatibility for six bundles, separate privacy deletion controls and expanded isolated HTTPS tests.
+- Runtime About, compact layout and workspace focus correction, terminal escape, 300-cycle stability and genuine screenshots.
+- Recognized SPDX SBOM with stated native coverage limits, manifest, SHA-256 inventory and artifact retrieval verification; dedicated fail-closed internal candidate workflow.
+- Verified 132/132 tests, paired CI 49726485197 / 49726492789, no public release, version remains 0.0.1.

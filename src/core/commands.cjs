@@ -49,9 +49,9 @@ class Executor {
   constructor(registry,authorize=()=>true){this.registry=registry;this.authorize=authorize;this.jobs=new Map();this.recoveries=new Map();}
   abort(tab,{navigation=false}={}) {
     const job=this.jobs.get(tab.id);
-    if(!job||navigation&&(['open','back','forward','reload'].includes(job.name)||job.name==='workflow run'&&job.allowNavigation))return false;
+    if(!job||navigation&&(['open','demo open','back','forward','reload'].includes(job.name)||job.name==='workflow run'&&job.allowNavigation))return false;
     job.controller.abort();
-    if((job.name==='open'||job.allowNavigation)&&tab.view?.webContents&&!tab.view.webContents.isDestroyed?.()&&!tab.view.webContents.isCrashed?.())tab.view.webContents.stop();
+    if((['open','demo open'].includes(job.name)||job.allowNavigation)&&tab.view?.webContents&&!tab.view.webContents.isDestroyed?.()&&!tab.view.webContents.isCrashed?.())tab.view.webContents.stop();
     return true;
   }
   stop(tab) {
@@ -91,7 +91,7 @@ class Executor {
       }
       if(existing)throw new CommandError('BUSY',existing.controller.signal.aborted?'Cancellation pending; browser call still draining (tab recover can discard the target)':'An operation is already running on this tab');
       const controller=new AbortController();
-      job={controller,name:entry.name,timedOut:false};
+      job={controller,name:entry.name,timedOut:false,operationId};
       this.jobs.set(tab.id,job);
       timer=setTimeout(()=>{job.timedOut=true;this.abort(tab);},entry.timeout);
       const data=await this.invoke(tab,entry.name,args,controller.signal);

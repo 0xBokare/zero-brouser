@@ -43,6 +43,17 @@ const inspect=function(scroll){
  const supportedActions=!sensitive&&enabled&&visible?(tag==='form'?[]:['highlight','click','double-click','hover','focus','press',...(editable&&!readOnly?['fill','clear']:[]),...(tag==='select'?['select']:[]),...(tag==='input'&&inputType==='checkbox'?['check','uncheck']:[])]):[];
  return {connected:true,tag,visible,enabled,readOnly,sensitive,inputType,editable,shadow,frameDepth,supportedActions,rect:{x:x-rect.width/2,y:y-rect.height/2,width:rect.width,height:rect.height},x,y,hit};
 }.toString();
+// Bound independent read-only inspection requests; settle the whole batch before
+// releasing its object group or returning an error. Preserve discovery order.
+async function mapInspectionBatch(items,inspectItem,width=4){
+ const results=[];
+ for(let offset=0;offset<items.length;offset+=width){
+  const settled=await Promise.allSettled(items.slice(offset,offset+width).map(inspectItem));
+  const rejected=settled.find(x=>x.status==='rejected');if(rejected)throw rejected.reason;
+  for(const result of settled)if(result.value!==null)results.push(result.value);
+ }
+ return results;
+}
 async function candidates(t,doc,signal,limit){
  const frame=await world(t,doc,signal),group='zero-scan-'+randomUUID(),rows=[];
  try{
@@ -53,15 +64,15 @@ async function candidates(t,doc,signal,limit){
   const truncated=props.result.find(p=>p.name==='zeroTruncated')?.value?.value!==false;
   Object.defineProperty(rows,'truncated',{value:truncated});
   const nodes=props.result.filter(p=>/^\d+$/.test(p.name)&&p.value?.objectId).slice(0,limit);
-  for(const node of nodes){
+  rows.push(...await mapInspectionBatch(nodes,async node=>{
    const id=node.value.objectId;
-   const meta=await call(t,doc,signal,id,inspect,[false]);if(!meta.connected)continue;
+   const meta=await call(t,doc,signal,id,inspect,[false]);if(!meta.connected)return null;
    const desc=await send(t,doc,signal,'DOM.describeNode',{objectId:id});
    const backendNodeId=desc.node.backendNodeId;
    const ax=await send(t,doc,signal,'Accessibility.getPartialAXTree',{backendNodeId,fetchRelatives:false});
    const a=ax.nodes[0];
-   rows.push({...meta,backendNodeId,contextId:frame.contextId,frameId:frame.frameId,frameDocument:frame.loaderId,frameOrigin:frame.origin,name:meta.sensitive?(meta.inputType.toLowerCase()==='password'?'Password':'Restricted input'):String(a?.name?.value||'').slice(0,200),type:a?.role?.value||meta.tag});
-  }
+   return {...meta,backendNodeId,contextId:frame.contextId,frameId:frame.frameId,frameDocument:frame.loaderId,frameOrigin:frame.origin,name:meta.sensitive?(meta.inputType.toLowerCase()==='password'?'Password':'Restricted input'):String(a?.name?.value||'').slice(0,200),type:a?.role?.value||meta.tag};
+  }));
   return rows;
  }finally{await t.view.webContents.debugger.sendCommand('Runtime.releaseObjectGroup',{objectGroup:group}).catch(()=>{});}
 }
@@ -130,4 +141,4 @@ async function scroll(t,direction,signal,approve){
  const expression='(()=>{const e=document.scrollingElement;if(!e)return null;const before=e.scrollTop;const target='+({up:'before-Math.floor(innerHeight*.8)',down:'before+Math.floor(innerHeight*.8)',top:'0',bottom:'e.scrollHeight'}[direction])+';e.scrollTo({top:target,behavior:"instant"});return {before,after:e.scrollTop,max:Math.max(0,e.scrollHeight-e.clientHeight)}})()';
  const r=await send(t,doc,signal,'Runtime.evaluate',{expression,contextId:frame.contextId,returnByValue:true});if(r.exceptionDetails||!r.result.value)throw new CommandError('UNAVAILABLE','No scrollable document');return r.result.value;
 }
-module.exports={scan,action,world,send,wait,candidates,inspect,call,withNode,interactive,scroll};
+module.exports={mapInspectionBatch,scan,action,world,send,wait,candidates,inspect,call,withNode,interactive,scroll};

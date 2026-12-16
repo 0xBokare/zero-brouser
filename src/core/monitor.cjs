@@ -24,7 +24,7 @@ function install(name){
 }
 async function cleanup(t,watch){
  if(!watch)return;
- const d=t.view.webContents.debugger;if(!d.isAttached())return;
+ let d;try{const contents=t.view?.webContents;if(!contents||contents.isDestroyed())return;d=contents.debugger;if(!d?.isAttached())return;}catch{return;}
  try{await d.sendCommand('Runtime.evaluate',{contextId:watch.contextId,expression:'globalThis['+JSON.stringify(watch.name+'_cleanup')+']?.(); delete globalThis['+JSON.stringify(watch.name+'_cleanup')+']'});}catch{}
  try{await d.sendCommand('Runtime.removeBinding',{name:watch.name});}catch{}
 }

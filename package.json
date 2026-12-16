@@ -6,17 +6,18 @@
   "main": "src/main.cjs",
   "scripts": {
     "start": "npm run renderer:build && electron .",
-    "test": "node --test tests/*.test.cjs",
-    "lint": "node --check src/main.cjs && node --check src/ui.js && node --check src/core.cjs && node --check src/preload.cjs && node --check src/core/commands.cjs && node --check src/core/references.cjs && node --check src/core/elements.cjs && node --check src/inspector-state.js && node --check tests/desktop.cjs && node --check src/main/ipc/contracts.cjs && node --check src/main/settings/store.cjs && node --check src/main/sessions/security.cjs && node --check src/shared/terminal.mjs && node --check src/main/ipc/handlers.cjs && node --check src/main/browser/viewport.cjs && node --check src/main/permissions/authorization.cjs && node --check scripts/icon.cjs && node --check src/core/datasets.cjs && node --check src/shared/element-filter.mjs && node --check src/core/discovery.cjs && node --check src/core/waiting.cjs && node --check src/core/monitor.cjs && node --check src/core/extraction.cjs && node --check src/core/recovery.cjs && node --check src/core/workflows.cjs && node --check src/main/settings/workflow-store.cjs && node --check src/main/permissions/workflow-gateway.cjs && node --check src/main/ipc/workflow-library.cjs && node --check src/core/recorder.cjs && node --check src/main/browser/shutdown.cjs && node --check src/core/script-drafts.cjs && node --check src/core/script-api-contract.cjs && node --check src/main/settings/script-store.cjs && node --check src/main/ipc/script-library.cjs && node --check src/core/network/capture.cjs && node --check src/core/security/analysis.cjs && node --check src/core/security/local-test.cjs && node --check demo/security-server.cjs && node --check src/core/extensions/manifest.cjs && node --check src/core/extensions/catalog.cjs && node --check src/core/extensions/execution.cjs && node --check src/main/extensions/store.cjs && node --check src/main/extensions/manager.cjs",
-    "build": "npm run renderer:build && electron-builder --dir --publish never",
+    "test": "node --test tests/*.test.cjs tests/*.test.mjs",
+    "lint": "node --check src/main.cjs && node --check src/ui.js && node --check src/core.cjs && node --check src/preload.cjs && node --check src/core/commands.cjs && node --check src/core/references.cjs && node --check src/core/elements.cjs && node --check src/inspector-state.js && node --check tests/desktop.cjs && node --check src/main/ipc/contracts.cjs && node --check src/main/settings/store.cjs && node --check src/main/sessions/security.cjs && node --check src/shared/terminal.mjs && node --check src/main/ipc/handlers.cjs && node --check src/main/browser/viewport.cjs && node --check src/main/permissions/authorization.cjs && node --check scripts/icon.cjs && node --check src/core/datasets.cjs && node --check src/shared/element-filter.mjs && node --check src/core/discovery.cjs && node --check src/core/waiting.cjs && node --check src/core/monitor.cjs && node --check src/core/extraction.cjs && node --check src/core/recovery.cjs && node --check src/core/workflows.cjs && node --check src/main/settings/workflow-store.cjs && node --check src/main/permissions/workflow-gateway.cjs && node --check src/main/ipc/workflow-library.cjs && node --check src/core/recorder.cjs && node --check src/main/browser/shutdown.cjs && node --check src/core/script-drafts.cjs && node --check src/core/script-api-contract.cjs && node --check src/main/settings/script-store.cjs && node --check src/main/ipc/script-library.cjs && node --check src/core/network/capture.cjs && node --check src/core/security/analysis.cjs && node --check src/core/security/local-test.cjs && node --check demo/security-server.cjs && node --check src/core/extensions/manifest.cjs && node --check src/core/extensions/catalog.cjs && node --check src/core/extensions/execution.cjs && node --check src/main/extensions/store.cjs && node --check src/main/extensions/manager.cjs && node --check src/main/dataset-operations.cjs && node --check src/main/dataset-export.cjs && node --check src/main/onboarding-demo.cjs && node --check tests/https-fixture.cjs && node --check scripts/benchmark.cjs && node --check tests/performance-probe.cjs && node --check scripts/dependency-candidate.cjs && node --check scripts/verify-lock.cjs && node --check scripts/release-inventory.cjs && node --check scripts/packaging-investigation.cjs && node --check src/main/safe-export.cjs && node --check tests/stability-probe.cjs && node --check scripts/package-linux.cjs",
+    "build": "npm run renderer:build && node scripts/package-linux.cjs dir",
     "test:desktop": "npm run renderer:build && electron tests/desktop.cjs",
     "package:linux": "npm run renderer:build && bash scripts/package-linux.sh",
     "renderer:build": "node scripts/icon.cjs && vite build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "benchmark": "npm run renderer:build && node scripts/benchmark.cjs",
+    "stability": "npm run renderer:build && bash scripts/stability.sh"
   },
   "devDependencies": {
     "electron": "45.7.0",
-    "electron-builder": "26.18.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "@types/react": "19.3.4",
@@ -27,29 +28,11 @@
     "@tailwindcss/vite": "4.3.5",
     "@xterm/xterm": "6.0.0",
     "@xterm/addon-fit": "0.11.0",
-    "@xterm/addon-search": "0.16.0"
-  },
-  "build": {
-    "appId": "org.zerobrouser.desktop",
-    "productName": "Zero Brouser",
-    "linux": {
-      "target": [
-        "AppImage"
-      ],
-      "icon": "src/assets/zero-icon.png"
-    },
-    "files": [
-      "src/**/*",
-      "!src/renderer/**/*",
-      "!src/ui.js",
-      "!src/index.html",
-      "!src/style.css",
-      "package.json",
-      "!src/shared/**/*.ts",
-      "!src/shared/**/*.d.mts"
-    ]
+    "@xterm/addon-search": "0.16.0",
+    "@electron/packager": "20.3.1"
   },
   "dependencies": {
     "zod": "4.6.7"
-  }
+  },
+  "license": "MIT"
 }

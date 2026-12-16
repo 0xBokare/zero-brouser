@@ -23,3 +23,6 @@ Opt-in memory-only per-tab capture, private denied, no bodies/raw sensitive head
 
 ## Phase 6
 Local extension manifests are untrusted JSON, strict bounded schemas, no archives or executables. Installation review and separate one-use execution approval are digest/tab/document/origin scoped. Only passive operations and explicit native export, private denied, no raw host APIs or JS execution. Permission increases require reviewed update and explicit enable. No publisher authenticity claim. See docs/extension-security.md.
+
+## Reporting a vulnerability
+Use the repository Security tab / private vulnerability reporting if enabled. If unavailable, contact the maintainer through their public GitHub profile and request a private reporting channel without posting vulnerability details. Do not disclose secrets, credentials, real browsing data or exploit instructions in public issues. Include revision, platform, a synthetic reproducible case, impact and mitigation if known. This is a personal experimental project, not a guaranteed response-time service. No independent professional audit has occurred. See [current readiness](docs/release-readiness.md) and [privacy](docs/privacy-and-data-retention.md).

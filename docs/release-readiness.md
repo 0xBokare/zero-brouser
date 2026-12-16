@@ -1,0 +1,29 @@
+# Internal alpha candidate — engineering evidence and release blockers
+
+Application 0.0.1; proposed 0.1.0-alpha.1. Draft PR #7; no merge/tag/publication approval. Baseline 3c3561c (121/121). This is an internal verification report, not public release approval.
+
+Verified application revision 662012f66ac941f58d37e103d3f44286b5166d82. [Push CI 49726485197](https://github.com/0xBokare/zero-brouser/actions/runs/49726485197) and [PR CI 49726492789](https://github.com/0xBokare/zero-brouser/actions/runs/49726492789) passed both build/check and artifact-retrieval jobs. Actual logs: 132/132 tests, zero failures; npm audit full and production zero; native desktop, isolated HTTPS, benchmark, build, sandboxed unpacked/extracted launch and graceful shutdown, SPDX 2.3 schema and all inventory checksums passed. PR build revision b4c4f2cd3dd5addba99a12fba3dc24ea8c28e305. [Candidate ZIP](https://github.com/0xBokare/zero-brouser/actions/runs/49726492789/artifacts/16966527331) contains Zero-Brouser-0.0.1-linux-x64.AppImage (127519224 bytes), SHA256SUMS, release-manifest.json, sbom.spdx.json, runtime-inventory.json, build-information.json, release-notes.md and npm-audit.json. Retrieved AppImage SHA-256: `07a2dc904972c5435313963efa2036ff16dc084b24ac2cb9c5ecc5a72cbb918d`. [Native screenshots and diagnostics](https://github.com/0xBokare/zero-brouser/actions/runs/49726492789/artifacts/16966118458).
+
+| Gate | Status | Evidence and remaining limitation | Maintainer approval |
+|---|---|---|---|
+| Existing Phase 7 behavior | Passed | 662012f, paired CI above, 132 tests and native regressions | Integration |
+| Export/migration hardening | Passed | 81322bf paired 49724083361 / 49724092780 and final pair; atomic 0600 replacement, scope recheck, symlink refusal and exact-byte migration backup; OS write dispatch cannot be recalled | Integration |
+| Supply-chain remediation | Passed | 7eed9ab adopted npm-generated Packager 20.3.1 lock, Electron 45.7.0 retained; 8e3c935 and final pair full/prod audit zero; pinned Actions, Electron ZIP and runtime digest. No claim of native runtime vulnerability absence | Release |
+| Alpha compatibility | Passed (simulation) | 81322bf all six bundles, legacy quarantine, fresh approval, explicit enable and downgrade; actual app version stays 0.0.1 | Version bump |
+| Native layout / About | Passed | 662012f final pair; four requested window sizes, runtime About, genuine screenshots | Acceptance |
+| Targeted accessibility | Passed | 662012f final pair, 11 workspace/sidebar focus observations, all focused and no missing names in sampled controls; terminal exit implemented. Not full accessibility certification | Acceptance |
+| Expanded HTTPS | Passed | 8e3c935 final pair; trusted, untrusted, mismatch, expired, trust removal, named-host mixed-content block, both redirect directions. Isolated fixtures only | Acceptance |
+| Bounded stability | Passed | 8e3c935 run 49725886727: 300 cycles, zero failures; two logical CPU affinity, 15984 MiB host RAM, 161.8 s including idle; no leak-free claim | Acceptance |
+| Artifact checksums/SPDX | Passed | 662012f final pair and retrieved artifact jobs; recognized schema and inventory verified. Native component inventory incomplete | Release |
+| Packaged launch and shutdown | Passed | 662012f final pair: native window observed, clean exit for unpacked and extracted AppImage, sandbox retained | Acceptance |
+| Dedicated internal candidate workflow | Pending | Exact revision input, reusable CI, fail-closed eligibility and no publishing job implemented; reusable build gates exercised by ordinary CI; manual dispatch not separately executed | Release |
+| Native FUSE / Debian / Kali | Pending | Only extracted Ubuntu CI verified; physical distribution acceptance required | Acceptance |
+| Windows/macOS | Not applicable | Unverified future platforms; excluded from Linux candidate | Future |
+| Physical 2-core / 8 GB and extended soak | Pending | Procedure documented, no physical hardware result; longer memory follow-up needed | Acceptance |
+| Comprehensive accessibility | Pending | Automated/native observations do not establish screen-reader, contrast, reduced-motion or scaling compliance across all states | Acceptance |
+| Independent security review | Blocked | Internal engineering review only | Release |
+| Signing/provenance | Blocked | Unsigned candidate; no authorized keys or attestation. Future trusted GitHub artifact attestation must bind verified digest and workflow, with narrowly scoped id-token/attestations permissions | Release |
+| Complete native-component SBOM | Pending | Valid SPDX npm graph, renderer inventory and runtime top-level records not exhaustive Chromium native component/license inventory | Release |
+| Integration/publication | Blocked | Stacked drafts; explicit maintainer decision required; no publish job | Explicit |
+
+See [acceptance](maintainer-acceptance.md), [dependency remediation](dependency-remediation.md), [artifact verification](artifact-verification.md), [stability](stability-qualification.md), [upgrade/downgrade](upgrade-downgrade.md). Historical failures remain visible in CI: legacy SBOM dependency mismatch, SPDX comment schema correction, GTK timing and workspace focus. Final corrected application paired CI is green; any later source or integration change requires fresh verification.

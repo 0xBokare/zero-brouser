@@ -1,3 +1,3 @@
-# Contributing
+# Contributing to Zero Brouser
 
-Use feature branches and reviewed PRs. Run lint, unit tests and Xvfb desktop tests against local fixtures. Do not commit secrets, profiles or build output. Do not weaken Electron sandboxing or add unauthorized automation. Report security issues privately.
+Open a focused issue or PR describing purpose, affected workspace and test evidence. Work from the appropriate reviewed branch, preserve the stacked PR history, and do not commit generated profiles, private browsing data, secrets, downloaded binaries or build outputs. Use synthetic local fixtures. Keep package.json and package-lock.json consistent; do not use npm audit fix --force. Run npm ci, typecheck, lint, tests, native Electron tests, and relevant packaging checks. For security-sensitive changes include a threat analysis and regression tests. Never disable Chromium sandboxing, certificate verification or approval boundaries. Script execution is deferred. Reviewers must verify actual logs and generated artifacts. Maintainer approval is required for merging, signing and publication. See SECURITY.md and CODE_OF_CONDUCT.md.
