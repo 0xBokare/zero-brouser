@@ -60,3 +60,6 @@ input:not([type=checkbox]):not([type=range]),select{border:1px solid var(--borde
 .phase8-new-tab h1{font-weight:650;letter-spacing:-.025em}
 .dataset-table td,.dataset-table th{user-select:text}
 @media(max-width:1100px){.phase8-shell .tab{min-width:88px}.phase8-shell .navigation{gap:2px}.phase8-shell .chrome-icon{width:28px}}
+
+/* Find bar reserves real chrome space, not a remote-view overlay. */
+.find-bar{display:flex;justify-content:flex-end;align-items:center;gap:6px;padding:5px 10px;flex-shrink:0;background:var(--surface);border-bottom:1px solid var(--border);font-size:12px}.find-bar input{width:min(300px,45vw);min-width:80px;padding:5px 8px;border:1px solid var(--border);border-radius:5px;background:var(--bg)}.find-bar span{min-width:58px;text-align:center;color:var(--muted)}.find-bar button{padding:4px 9px}

@@ -32,3 +32,6 @@ Use the repository Security tab / private vulnerability reporting if enabled. If
 Native tool windows use exact sender/frame identity and scoped command IPC; no remote preload, Node integration, arbitrary executable scripting, website clipboard permission relaxation or TLS override. Reviewed interaction sessions are explicit, bounded and revocable. Independent review, final native qualification and physical acceptance remain pending.
 
 Phase 8 candidate `22aa2942f7137e26ff865efd30519f9e12530e38` passed native security regression, isolated HTTPS rejection, sandboxed unpacked/extracted launch and both audit reports (zero known findings at time of CI). This is not a security certification or authorization to publish. Physical and independent acceptance remain pending.
+
+## Phase 10 review
+See [internal threat-model review](docs/security-review-phase-10.md). Find/link and clipboard actions remain scoped; workflow plan commitments and semantic checks do not replace independent sensitive-operation confirmation. No unrestricted guest code, CDP, file or shell access. Report issues using the existing disclosure route with sanitized synthetic evidence, not secrets or profiles. Native component inventory, independent review and authorized provenance/signing remain release gates.

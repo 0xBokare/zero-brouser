@@ -57,3 +57,6 @@ Use the verified implementation `22aa2942f7137e26ff865efd30519f9e12530e38` [cand
 - [ ] Verify approval cancellation, origin/document changes, sensitive prompts and private browsing isolation.
 - [ ] Record equivalent performance workloads and stability on i3-4130/8 GB SSD; record revision and checksum.
 - [ ] Explicitly review integration, repository rename and eventual public release separately.
+
+## Phase 10 acceptance (not signed off)
+Follow [physical testing](physical-testing.md), [browser compatibility](browser-compatibility.md) and [integration plan](integration-plan.md). Record candidate checksum, exact SHA, actual hardware, X11/Wayland, real FUSE, accessibility, scaling, monitors, clipboard, profile backup/restore and sustained performance. Independent security and name review, provenance and explicit integration/release authorization are separate gates.

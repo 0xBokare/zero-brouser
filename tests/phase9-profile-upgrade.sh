@@ -4,8 +4,10 @@ set -euo pipefail
 root="$PWD"
 baseline="$root/phase8-baseline"
 withdrawn="$root/phase9-withdrawn"
+approved="$root/phase9-approved"
 test "$(git -C "$baseline" rev-parse HEAD)" = fa3a8c674cc3d5ca7c31ddd07b7d50b52220ecfc
 test "$(git -C "$withdrawn" rev-parse HEAD)" = 40a0d75b3c5e7198950504a8757c62da70c5d07d
+test "$(git -C "$approved" rev-parse HEAD)" = 0424c6e19955eca0228eb6326bc4ea538759ca6d
 tmp=$(mktemp -d)
 server=""
 cleanup(){ if [ -n "$server" ]; then kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; fi; rm -rf "$tmp"; }
@@ -24,9 +26,11 @@ probe(){ timeout --signal=TERM --kill-after=10s 75s "$root/node_modules/.bin/ele
 probe "$baseline" "$profile" seed
 cp -a "$profile" "$backup"
 probe "$withdrawn" "$profile" verify
+probe "$approved" "$profile" verify
 probe "$root" "$profile" verify
 probe "$baseline" "$backup" verify
 echo PHASE9_ACTUAL_PHASE8_UPGRADE_AND_OFFLINE_ROLLBACK_VERIFIED
+echo PHASE10_ACTUAL_APPROVED_PHASE9_PROFILE_VERIFIED
 # Exercise the real Electron source entry points without an explicit userData override.
 export XDG_CONFIG_HOME="$tmp/default-config"
 mkdir -m 700 "$XDG_CONFIG_HOME"
@@ -50,6 +54,7 @@ mapfile -t before < <(find "$XDG_CONFIG_HOME" -type f -name zero-layout.json)
 printf "Baseline profile paths: %s\n" "${before[@]}"
 test "${#before[@]}" -eq 1
 launch_default "$withdrawn" "0xBrowser"
+launch_default "$approved" "0xOwl"
 launch_default "$root" "0xOwl"
 mapfile -t after < <(find "$XDG_CONFIG_HOME" -type f -name zero-layout.json)
 printf "Final profile paths: %s\n" "${after[@]}"

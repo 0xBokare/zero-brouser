@@ -97,3 +97,9 @@
 ### Phase 8 qualification
 
 Corrected async clipboard handling, fixed viewport reflow during commands, preserved stale opaque reference denial and reviewed workflows from blank browser tabs, and verified layout persistence across profile restart. 142 unit tests, full historical and Phase 8 native suites, TLS, benchmark, packaging and sandboxed extracted launch passed in push https://github.com/0xBokare/zero-brouser/actions/runs/49746326512 and PR https://github.com/0xBokare/zero-brouser/actions/runs/49746334428. Physical acceptance and release authorization remain pending.
+
+## Unreleased — Phase 10 stabilization
+- Native document-scoped find in page and safe HTTP(S) link-in-new-tab menu action.
+- Native context menu clipboard regression and visual readiness improvements; exact approved Phase 9 profile compatibility and packaged icon evidence.
+- Ephemeral workflow plan commitment, semantic target revalidation and revocation; independent sensitive confirmations retained.
+- Expanded 300-cycle floating-window lifecycle workload, compatibility/physical/security/integration documentation and release blockers. Version 0.0.1 unchanged; exact CI in draft PR #10.

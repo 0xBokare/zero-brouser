@@ -20,7 +20,7 @@ Stabilize native import, orderly shutdown, runtime parameters and reviewable app
 Network and security workspaces, local passive evidence, approved inert validation and report exports. Deferred: full HAR, deeper frame/storage/TLS coverage, independent security workflow permissions, persistent encrypted evidence, Phase 4.2 isolated runtime and extensions. No stable release.
 
 ## Phase 6
-Declarative local extension SDK and manager, six bundled packages, reviewed install/update and scoped execution. Deferred: signed publisher trust, archive resources, online marketplace, executable plugins, extension UI APIs, scheduled automation, native HTTPS fixture and isolated Zero Script runtime.
+Declarative local extension SDK and manager, six bundled packages, reviewed install/update and scoped execution. Deferred: signed publisher trust, archive resources, online marketplace, executable plugins, extension UI APIs, scheduled automation, native HTTPS fixture and isolated declarative workflow and script draft runtime.
 
 ## Phase 7 stabilization and candidate preparation
 Verified internal extension/data ownership, context isolation, privacy, onboarding and scan optimization. Current work: supply-chain remediation, native certificate/stability checks, release inventory/SBOM, simulated alpha compatibility and maintainer acceptance. No publication until independent review and remaining release gates accepted. Phase 4.2 executable script runtime remains deferred.
@@ -33,9 +33,11 @@ Phase 8 automated qualification: passed at `22aa2942f7137e26ff865efd30519f9e1253
 
 ## Phase 9 — Official 0xOwl identity
 
-Current milestone: owl logo, terminal identity, profile compatibility, native UX, clipboard hardening, reviewed automation and Linux packaging. Preserve all storage, API, IPC and sandbox boundaries. Qualification and physical review are not yet complete.
+Completed automated milestone: owl logo, terminal identity, profile compatibility, native UX, clipboard hardening, reviewed automation and Linux packaging. Preserve all storage, API, IPC and sandbox boundaries. Approved-logo revision 0424c6e passed 147 tests, ten native stages and packaging; physical review remains pending.
 
-## Phase 10 — Integration and physical acceptance
+## Phase 10 — Real-world browser compatibility, stabilization and integration
+
+Current draft: browser find, safe native link context action, clipboard and lifecycle tests, plan commitment and semantic revalidation, compatibility and acceptance documentation. No expanded interactive grant.
 
 Test on physical Kali Linux; fix maintainer defects; verify non-root native FUSE, clipboard, actual drag/window management, scaling and accessibility; conduct extended stability testing and obtain independent security review. Integrate approved stacked PRs sequentially only with authorization and fresh CI per integration. Complete inventory and provenance requirements.
 

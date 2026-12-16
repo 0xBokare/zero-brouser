@@ -1,6 +1,8 @@
 'use strict';
 const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('zero',{
+  findPage:(request,expected)=>ipcRenderer.invoke('zero:find-page',request,expected),
+  clearFind:expected=>ipcRenderer.invoke('zero:clear-find',expected),
   browserMenu:point=>ipcRenderer.invoke('zero:browser-menu',point),
   edit:method=>ipcRenderer.invoke('zero:edit',method),
   terminalHistory:(line,expected)=>ipcRenderer.invoke('zero:terminal-history',line,expected),

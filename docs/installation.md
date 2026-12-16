@@ -6,3 +6,5 @@ Build with npm run build; package with npm run package:linux (requires authentic
 
 For testing use Help → Open local demo. For native tests and benchmarking see testing.md and performance-benchmark.md. Before version transitions see upgrade-downgrade.md.
 
+## Current Phase 10 internal development
+Use branch phase-10/stabilization-integration for this candidate, not the historical Phase 7 example above. Verify retrieved checksum and exact revision; see physical-testing.md. Normal non-root FUSE launch must be physically tested. For removal, close all instances and delete only the AppImage or its extracted directory and any desktop shortcut you installed. Preserve profile data by default; backup and verify offline before any deliberate profile removal. Do not delete legacy profile identifiers to uninstall the application. No published package or alpha yet.

@@ -1,6 +1,6 @@
 'use strict';
 const {z}=require('zod');
-const {randomUUID,createHash}=require('node:crypto');
+const {randomUUID,createHash,createHmac,randomBytes}=require('node:crypto');
 const {CommandError,guard}=require('./commands.cjs');
 const MAX_BYTES=65536,MAX_STEPS=30,MAX_OPERATIONS=100,MAX_DURATION=90000;
 const bounded=(max)=>z.string().min(1).max(max).refine(s=>!/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/u.test(s),'Control characters are not allowed');
@@ -97,17 +97,18 @@ function plan(input){
  return {workflow,parameters,capabilities:[...new Set(commands.map(o=>o.cap))].sort(),operationCount:commands.length};
 }
 function fingerprint(w){return createHash('sha256').update(JSON.stringify(w)).digest('hex');}
+function commitment(key,w){return createHmac('sha256',key).update(JSON.stringify(w)).digest('hex');}
 function prepare(tab,id,input,now=Date.now(),params={}){
  tab.workflowChallenge=null;
- const p=plan(input),bound=bindParameters(p.workflow,params),token=randomUUID();
- const challenge={token,id,tabId:tab.id,document:tab.refs.document,digest:fingerprint(p.workflow),bound,expiresAt:now+60000};
+ const p=plan(input),bound=bindParameters(p.workflow,params),token=randomUUID(),commitmentKey=randomBytes(32),planDigest=commitment(commitmentKey,bound);
+ const challenge={token,id,tabId:tab.id,document:tab.refs.document,digest:fingerprint(p.workflow),commitmentKey,planDigest,bound,expiresAt:now+60000};
  tab.workflowChallenge=challenge;
  const expiry=setTimeout(()=>{if(tab.workflowChallenge?.token===token)tab.workflowChallenge=null;},60000);expiry.unref?.();
- return {approvalRequired:true,command:'workflow run '+id+' '+token,origin:p.workflow.origin,workflowName:p.workflow.name,capabilities:p.capabilities,steps:describe(p.workflow.steps),operationCount:p.operationCount,deadlineMs:MAX_DURATION,warning:'Review every action and destination. Input values are redacted; confirm the values you supplied. Clicks and other native input may have irreversible effects. No automatic retries.'};
+ return {approvalRequired:true,command:'workflow run '+id+' '+token,origin:p.workflow.origin,workflowName:p.workflow.name,capabilities:p.capabilities,steps:describe(p.workflow.steps),operationCount:p.operationCount,deadlineMs:MAX_DURATION,planDigest,tabId:tab.id,documentId:tab.refs.document,expiresAt:challenge.expiresAt,warning:'Review every action and destination. Input values are redacted; confirm the values you supplied. Clicks and other native input may have irreversible effects. No automatic retries.'};
 }
 function consume(tab,id,token,input,now=Date.now()){
  const c=tab.workflowChallenge;tab.workflowChallenge=null;const p=plan(input);
- if(!c||c.id!==id||c.token!==token||c.tabId!==tab.id||c.document!==tab.refs.document||c.digest!==fingerprint(p.workflow)||now>=c.expiresAt)
+ if(!c||c.id!==id||c.token!==token||c.tabId!==tab.id||c.document!==tab.refs.document||c.digest!==fingerprint(p.workflow)||c.planDigest!==commitment(c.commitmentKey,c.bound)||now>=c.expiresAt)
    throw new CommandError('DENIED','Workflow approval invalid, changed or expired; prepare again');
  return {...p,workflow:c.bound};
 }

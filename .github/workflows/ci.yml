@@ -91,6 +91,16 @@ jobs:
         run: |
           ln -s "$PWD/node_modules" phase9-withdrawn/node_modules
           (cd phase9-withdrawn && npm run renderer:build)
+      - name: Check out approved Phase 9 identity
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: 0424c6e19955eca0228eb6326bc4ea538759ca6d
+          path: phase9-approved
+          persist-credentials: false
+      - name: Build approved Phase 9 renderer
+        run: |
+          ln -s "$PWD/node_modules" phase9-approved/node_modules
+          (cd phase9-approved && npm run renderer:build)
       - name: Native Phase 8 profile upgrade and rollback
         run: xvfb-run -a bash -e -c 'openbox > /tmp/zero-phase9-upgrade-openbox.log 2>&1 & for i in $(seq 1 50); do if wmctrl -m >/dev/null 2>&1; then break; fi; sleep 0.1; done; bash tests/phase9-profile-upgrade.sh'
       - name: Verify isolated HTTPS certificate trust and rejection
@@ -126,6 +136,15 @@ jobs:
           chmod +x "$image"
           "$image" --appimage-extract >/dev/null
           if grep -R --include='AppRun' --include='*.sh' --include='*.desktop' -n -- '--no-sandbox' squashfs-root; then echo 'Unsafe launcher: refusing to distribute'; exit 1; fi
+      - name: Preserve actual extracted launcher and icons
+        if: ${{ !cancelled() && steps.launcher.outcome == 'success' }}
+        run: |
+          mkdir -p test-diagnostics/launcher-icons
+          cp squashfs-root/zero-brouser.desktop test-diagnostics/launcher-icons/
+          for size in 16 32 48 64 128 256 512; do
+            cp "squashfs-root/usr/share/icons/hicolor/${size}x${size}/apps/zero-brouser.png" "test-diagnostics/launcher-icons/0xowl-$size.png"
+            cmp "src/assets/0xowl-$size.png" "test-diagnostics/launcher-icons/0xowl-$size.png"
+          done
       - name: Launch extracted AppImage with sandbox enabled
         id: extracted
         if: ${{ !cancelled() && steps.launcher.outcome == 'success' }}

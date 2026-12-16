@@ -16,3 +16,7 @@ Revision `22aa2942f7137e26ff865efd30519f9e12530e38` passed all dedicated native 
 ## Phase 9 qualification pending
 
 Test terminal paste and selection across focus changes, floating terminal, workflow/script inputs, dataset preview, selected webpage text, native context menu, docking transitions and repeated multiwindow copy/paste. Compare actual clipboard bytes and input values using synthetic markers only. Record X11, Wayland and physical results independently.
+
+## Phase 10
+
+Native X11 harness adds actual context-menu select all, copy, cut and paste using synthetic markers and original page destination values. Context-menu action validity is rechecked against active tab, current document and no in-flight automation. Existing keyboard, terminal, dataset, workflow, script and inspector tests retained. Never log clipboard contents; no background clipboard grant. Physical Wayland unverified. Inspect current revision CI and diagnostics rather than assuming a test passed.

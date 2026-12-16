@@ -27,3 +27,6 @@ Verified application revision 662012f66ac941f58d37e103d3f44286b5166d82. [Push CI
 | Integration/publication | Blocked | Stacked drafts; explicit maintainer decision required; no publish job | Explicit |
 
 See [acceptance](maintainer-acceptance.md), [dependency remediation](dependency-remediation.md), [artifact verification](artifact-verification.md), [stability](stability-qualification.md), [upgrade/downgrade](upgrade-downgrade.md). Historical failures remain visible in CI: legacy SBOM dependency mismatch, SPDX comment schema correction, GTK timing and workspace focus. Final corrected application paired CI is green; any later source or integration change requires fresh verification.
+
+## Phase 10 status
+Approved Phase 9 baseline 0424c6e19955eca0228eb6326bc4ea538759ca6d: 147/147 tests, 10 native stages, full/prod npm audits zero, verified candidate and checksum. Phase 10 CI is reported at exact revision in draft PR #10. The preceding sections describe historical evidence, not current qualification. [Compatibility](browser-compatibility.md), [physical acceptance](physical-testing.md), [internal security review](security-review-phase-10.md) and [stacked integration](integration-plan.md) define remaining gates. No public release, signing or version change. Native-component inventory/provenance and independent review remain incomplete.

@@ -1,10 +1,14 @@
 # Phase 9 — Official 0xOwl identity
 
-Status: draft; latest-head CI and physical acceptance pending. The proposed 0xBrowser identity is withdrawn. Product 0xOwl (Zero-X-Owl), developer 0xBokare, version 0.0.1, MIT, Linux x64. Preserve the original repository, existing Phase 9 branch and PR #9 rather than duplicate the stacked history. Base Phase 8 fa3a8c674cc3d5ca7c31ddd07b7d50b52220ecfc; withdrawn branch starting head 40a0d75b3c5e7198950504a8757c62da70c5d07d.
+Status: automated qualification passed at approved-logo revision 0424c6e19955eca0228eb6326bc4ea538759ca6d; physical acceptance pending. The proposed 0xBrowser identity is withdrawn. Product 0xOwl (Zero-X-Owl), developer 0xBokare, version 0.0.1, MIT, Linux x64. Preserve the original repository, existing Phase 9 branch and PR #9 rather than duplicate the stacked history. Base Phase 8 fa3a8c674cc3d5ca7c31ddd07b7d50b52220ecfc; withdrawn branch starting head 40a0d75b3c5e7198950504a8757c62da70c5d07d.
+
+## Final Phase 9 qualification (2026-12-16)
+
+Revision `0424c6e19955eca0228eb6326bc4ea538759ca6d`: [push](https://github.com/0xBokare/zero-brouser/actions/runs/49769131176), [PR](https://github.com/0xBokare/zero-brouser/actions/runs/49769143324), 147/147 tests, 10/10 native stages, zero full and production npm audit findings, source and packaged profile checks, sandboxed unpacked/extracted execution, SPDX SBOM and retrieved artifact checksum passed. [AppImage](https://github.com/0xBokare/zero-brouser/actions/runs/49769131176/artifacts/16985161919), [candidate](https://github.com/0xBokare/zero-brouser/actions/runs/49769131176/artifacts/16984742901), [screenshots](https://github.com/0xBokare/zero-brouser/actions/runs/49769131176/artifacts/16983499082). SHA-256 `11e18179f357e760f83d19f692236e07da3b4ade59723a0571136d4929b15629`; unsigned/unattested. Phase 10 inspected the downloaded images and found some premature captures; see browser-compatibility.md. No physical acceptance claim.
 
 ## Maintainer-approved owl artwork refresh
 
-The earlier slashed-zero glyph has been superseded by the approved geometric owl silhouette, including ear tufts, cheek feathers, accent brow, white oval zero and round O eyes, and x-shaped beak. The shared vector source generates the README lockup, application SVG, all brand variants and PNG launcher icons. Existing historical evidence remains revision-bound; the refresh requires fresh CI.
+The earlier slashed-zero glyph has been superseded by the approved geometric owl silhouette, including ear tufts, cheek feathers, accent brow, white oval zero and round O eyes, and x-shaped beak. The shared vector source generates the README lockup, application SVG, all brand variants and PNG launcher icons. Existing historical evidence remains revision-bound; the refresh passed revision-bound CI.
 
 ## Implemented in the 0xOwl transition
 - Original slashed-zero / round O / x-beak editable logo, light/dark/transparent/monochrome symbols, wordmark and banner, deterministic 16–512 px PNG rasterizer and package icon checks.
@@ -16,7 +20,7 @@ The earlier slashed-zero glyph has been superseded by the approved geometric owl
 - Preserve existing scoped approvals and reviewed declarative workflow execution. No arbitrary interactive grant or executable scripting; sensitive actions retain independent reviews.
 
 ## Verification and limitations
-All previous CI results below apply only to their exact historical revisions, not 0xOwl. The withdrawn head failed its default source profile test after explicit-profile upgrade/rollback succeeded. The revised test searches the isolated window manager by exact expected title rather than assuming the npm Electron wrapper PID equals the child window PID, and reports missing-window diagnostics. New 0xOwl CI must qualify the entire stack, actual generated assets and checksum. No public release, tag, version change, merge, repo rename or legal clearance. See known-issues.md and release-plan.md. Actual Kali i3/8 GB and Wayland/FUSE remain maintainer gates.
+All previous CI results below apply only to their exact historical revisions, not 0xOwl. The withdrawn head failed its default source profile test after explicit-profile upgrade/rollback succeeded. The revised test searches the isolated window manager by exact expected title rather than assuming the npm Electron wrapper PID equals the child window PID, and reports missing-window diagnostics. Approved-logo CI has qualified the stack, generated assets and checksum. No public release, tag, version change, merge, repo rename or legal clearance. See known-issues.md and release-plan.md. Actual Kali i3/8 GB and Wayland/FUSE remain maintainer gates.
 
 ---
 

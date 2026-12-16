@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - tests/stability-probe.cjs
+      - tests/phase8-desktop.cjs
       - scripts/stability.sh
       - .github/workflows/stability.yml
   workflow_dispatch:
@@ -41,7 +42,7 @@ jobs:
           [[ "$ZERO_SOAK_CYCLES" =~ ^[0-9]+$ ]]
           test "$ZERO_SOAK_CYCLES" -ge 1 && test "$ZERO_SOAK_CYCLES" -le 300
           cpus=$(python3 -c 'import os; print(",".join(map(str,sorted(os.sched_getaffinity(0))[:2])))')
-          xvfb-run -a bash -e -c 'openbox >/tmp/zero-soak-wm.log 2>&1 & for i in $(seq 1 50); do wmctrl -m >/dev/null 2>&1 && break; sleep .1; done; wmctrl -m; taskset -c "$1" bash scripts/stability.sh' _ "$cpus"
+          xvfb-run -a bash -e -c 'openbox >/tmp/zero-soak-wm.log 2>&1 & for i in $(seq 1 50); do wmctrl -m >/dev/null 2>&1 && break; sleep .1; done; wmctrl -m; taskset -c "$1" npm run stability' _ "$cpus"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

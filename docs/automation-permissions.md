@@ -14,3 +14,7 @@ Passive operations (scan, bounded extraction and tag-only DOM) remain nonmodal u
 ## Phase 9 review
 
 Retain existing one-use declarative workflow approval as the mechanism for sequences. A new arbitrary interactive grant would enlarge the threat model and is not authorized. Any future sequence builder must bind exact origin, semantic targets, operation types and definition digest, stop on unexpected navigation/target changes/cancel, and retain independent sensitive-action safeguards. No new bypass is implemented.
+
+## Phase 10 review
+
+The existing workflow preview shows semantic targets, origin, ordered steps, capabilities and bounded operations (maximum 100 / 90 seconds, approval expires in 60 seconds). New ephemeral HMAC-SHA-256 commitment binds the exact validated plan including bound values without exposing a guessable bare hash of secret values; the key remains in main process. Display tab/document and expiry. Consume once, reject changed plans or documents, stop/revoke and scope changes cancel. Revalidate AX role and accessible name after native review and before pointer dispatch; incomplete/ambiguous references fail closed. This does not guarantee page business meaning or atomic identity against a malicious page. Do not suppress independent mutation reviews: semantic selectors can be re-resolved to a different live element and even focus can trigger handlers. A separately qualified identity-binding architecture and sensitive operation policy are prerequisites. No unrestricted grant.

@@ -1,4 +1,4 @@
-# Zero Brouser interface system
+# 0xOwl interface system
 
 Phase 8 uses a compact browser chrome, with restrained neutral surfaces, existing dark/light themes, original Zero identity and inline SVG icons. Native window decorations and native menus follow the desktop environment. The main viewport is a distinct native surface, not a CSS layer. Browser-only state has no permanent developer rail or console.
 

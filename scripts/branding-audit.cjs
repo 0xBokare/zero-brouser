@@ -5,6 +5,8 @@ const root=path.resolve(__dirname,'..');
 const files=cp.execFileSync('git',['ls-files','-z'],{cwd:root}).toString().split('\0').filter(Boolean);
 const pattern=/0xBrowser|0xbrowser|Zero Brouser|ZERO BROUSER|Zero Browser|Zero-Brouser|zero-brouser|Zero Terminal|ZERO TERMINAL|Zero Workspace|Zero Extensions|Zero Security|Zero Script|zero-icon|zero-layout\.json|zero-settings\.json|zero-library\.json|zero-workflows\.json|zero-scripts\.json|zero-extensions\.json|persist:zero|window\.zero|zero:[a-z-]+/g;
 function category(file,line,match){
+ if(file==='scripts/branding-audit.cjs')return 'audit-pattern';
+ if(/^tests\/(?:packaged-default-profile\.sh|phase9-profile-probe\.cjs)$/.test(file))return 'historical-or-fixture';
  if(/0xBrowser|0xbrowser/.test(match)&&/^docs\/(?:phase-9|branding|rebranding-migration|known-issues)\.md$/.test(file))return 'withdrawn-history-review';
  if(/github\.com\/0xBokare\/zero-brouser|cd zero-brouser|git clone/.test(line)&&match==='zero-brouser')return 'repository-reference';
  if(/^docs\/phase-(?:[2-8]|2\.2)\b|^docs\/(?:dependency-audit|dependency-remediation|performance-benchmark|stability-qualification|testing|release-readiness|security-review-phase-7)\.md$|^tests\/fixtures\//.test(file))return 'historical-or-fixture';

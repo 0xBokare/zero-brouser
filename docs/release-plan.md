@@ -11,3 +11,6 @@ Version 0.0.1 remains an internal candidate. Complete Phase 9 source, naming, co
 - Communicate rename and test fresh clones; no release or tag as part of rename.
 
 No repository rename has been performed.
+
+## Phase 10 release preparation
+Keep 0.0.1. Use the dedicated internal release-candidate workflow against the exact approved SHA, retrieve and verify SHA256SUMS, release manifest, runtime inventory and SPDX SBOM. Workflow intentionally blocks publication. npm audits do not cover all native dependencies; complete native-component inventory, upstream advisories and independent review. Establish approved signing/attestation identity and provenance only with explicit authorization. Review release notes, installation/uninstallation, limitations, security reporting and physical acceptance. Sequentially integrate PRs #4–#10 only with authorization and fresh CI per actual merge. See integration-plan.md for rename checklist. Proposed Phase 11 alpha remains gated; no tag or release now.

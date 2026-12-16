@@ -88,9 +88,11 @@ const verifyField=function(expected){
   return this.textContent===''&&Array.from(this.childNodes).every(n=>n.nodeName==='BR'||(n.nodeType===3&&n.textContent===''));
 }.toString();
 const keyCodes={Enter:13,Tab:9,Escape:27,ArrowUp:38,ArrowDown:40,ArrowLeft:37,ArrowRight:39,Home:36,End:35,Backspace:8,Delete:46,Space:32};
+function assertSemanticIdentity(row,node,tag){if(String(node?.name?.value||'').slice(0,200)!==row.name||(node?.role?.value||tag)!==row.type)throw new CommandError('STALE','Element role or accessible name changed after scan');}
 async function action(t,verb,target,value,signal,approve){guard(signal);if(target.startsWith('@'))t.refs.resolve(target); // Reject foreign/stale opaque references even if the new tab is blank.
  interactive(t);const doc=t.refs.document,row=t.refs.resolve(target);const frame=await discovery.resolveFrame(t,doc,signal,send);if(row.frameId!==frame.frameId||row.frameDocument!==frame.loaderId)throw new CommandError('STALE','Frame document changed');await approve(t,verb,signal,row.frameOrigin,row.frameId,row.frameDocument);check(t,doc,signal);interactive(t);
 return withNode(t,row,doc,signal,async id=>{const meta=await call(t,doc,signal,id,inspect,[verb!=='highlight']);if(!meta.connected||!meta.visible||!meta.enabled||meta.sensitive)throw new CommandError('UNAVAILABLE','Element unavailable or sensitive');
+const verifyIdentity=async()=>{const ax=await send(t,doc,signal,'Accessibility.getPartialAXTree',{backendNodeId:row.backendNodeId,fetchRelatives:false});assertSemanticIdentity(row,ax.nodes[0],meta.tag);};await verifyIdentity();
 if(verb==='scroll to'){if(!meta.hit)throw new CommandError('UNAVAILABLE','Target not visible after scrolling');return {scrolled:true,verified:'center-hit'};}
 if(verb==='highlight'){await send(t,doc,signal,'Overlay.enable');await send(t,doc,signal,'Overlay.highlightNode',{backendNodeId:row.backendNodeId,highlightConfig:{contentColor:{r:0,g:255,b:136,a:0.25},borderColor:{r:0,g:255,b:136,a:1}}});return 'Highlighted';}
 // The DevTools overlay can consume pointer input; dismiss it before interacting.
@@ -104,13 +106,14 @@ if(!meta.hit)throw new CommandError('UNAVAILABLE','Element center is obscured or
 // Native compositor gesture, not a DOM click. Check the target immediately before dispatch.
 interactive(t);const fresh=await call(t,doc,signal,id,inspect,[false]);
 if(!fresh.connected||!fresh.hit||!fresh.visible||!fresh.enabled||fresh.sensitive||fresh.x!==meta.x||fresh.y!==meta.y)throw new CommandError('STALE','Element moved or changed');
+await verifyIdentity();
 if(verb==='double-click'){
   // A compositor tapCount of two emits two independent single clicks.
   // Explicit native mouse pairs preserve Chromium's click-count metadata.
   for(let count=1;count<=2;count++){
     const current=await call(t,doc,signal,id,inspect,[false]);
     if(!current.connected||!current.hit||!current.visible||!current.enabled||current.sensitive||current.x!==meta.x||current.y!==meta.y)throw new CommandError('STALE','Double-click target changed');
-    await mousePair(t,doc,signal,meta,count);
+    await verifyIdentity();await mousePair(t,doc,signal,meta,count);
   }
 }else{
   await send(t,doc,signal,'Input.synthesizeTapGesture',{x:meta.x,y:meta.y,gestureSourceType:'mouse',tapCount:1});
@@ -142,4 +145,4 @@ async function scroll(t,direction,signal,approve){
  const expression='(()=>{const e=document.scrollingElement;if(!e)return null;const before=e.scrollTop;const target='+({up:'before-Math.floor(innerHeight*.8)',down:'before+Math.floor(innerHeight*.8)',top:'0',bottom:'e.scrollHeight'}[direction])+';e.scrollTo({top:target,behavior:"instant"});return {before,after:e.scrollTop,max:Math.max(0,e.scrollHeight-e.clientHeight)}})()';
  const r=await send(t,doc,signal,'Runtime.evaluate',{expression,contextId:frame.contextId,returnByValue:true});if(r.exceptionDetails||!r.result.value)throw new CommandError('UNAVAILABLE','No scrollable document');return r.result.value;
 }
-module.exports={mapInspectionBatch,scan,action,world,send,wait,candidates,inspect,call,withNode,interactive,scroll};
+module.exports={assertSemanticIdentity,mapInspectionBatch,scan,action,world,send,wait,candidates,inspect,call,withNode,interactive,scroll};

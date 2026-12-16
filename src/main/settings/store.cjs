@@ -40,6 +40,13 @@ function createStore(root){
       const item=entry(url,title);if(!item)return false;
       updateLibrary({...library,history:[item,...library.history.filter(r=>r.url!==item.url)].slice(0,500)});return true;
     },
+    updateHistoryTitle({private:isPrivate,url,title}){
+      if(isPrivate||!settings.rememberHistory||typeof title!=='string'||!title.trim())return false;
+      const item=entry(url,title);if(!item)return false;
+      const existing=library.history.find(r=>r.url===item.url);
+      if(!existing||existing.title===item.title)return false;
+      updateLibrary({...library,history:library.history.map(r=>r.url===item.url?{...r,title:item.title}:r)});return true;
+    },
     bookmark({private:isPrivate,url,title}){
       if(isPrivate)throw Error('Bookmarks unavailable in private tabs');
       const item=entry(url,title);if(!item)throw Error('No bookmarkable page');

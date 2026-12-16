@@ -14,3 +14,8 @@ Sanitized logs/screenshots:
 Does the problem reproduce with a fresh disposable profile?
 
 Do not attach secrets or private browser profiles. For security vulnerabilities use SECURITY.md instead.
+
+Candidate SHA-256:
+Hardware/RAM, GPU, desktop, X11 or Wayland, scaling and monitor count:
+Frequency and severity:
+Previous candidate / rollback result:

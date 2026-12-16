@@ -1,6 +1,7 @@
 'use strict';
 const {requireContext,commandSchema,boundsSchema,settingsSchema,libraryActionSchema,copySchema}=require('./contracts.cjs');
 const {clampBounds}=require('../browser/viewport.cjs');
+const {findPage,clearFind}=require('../browser/find.cjs');
 const {performEdit}=require('../browser/editing.cjs');
 const {browserMenu}=require('../browser/browser-menu.cjs');
 const {mayRemember}=require('../../shared/terminal.mjs');
@@ -12,6 +13,8 @@ function registerIpc({ipcMain,win,layout,Menu,clipboard,store,registry,executor,
   const mainOnly=e=>{if(isClosing()||role(e)!=='main')throw Error('Main window required');};
   ipcMain.handle('zero:layout',(e,input)=>{if(!trusted(e))throw Error('Untrusted IPC sender');return layout.apply(input,role(e));});
   ipcMain.handle('zero:browser-menu',(e,input)=>{mainOnly(e);return browserMenu(Menu,win,input,action=>{if(!isClosing()&&!win.isDestroyed())win.webContents.send('zero:chrome-shortcut',action);},store.settings().defaultZoom);});
+  ipcMain.handle('zero:find-page',(e,input,expected)=>{mainOnly(e);if(!expected||!e.sender.isFocused())throw Error('Focused browser chrome and document required');const t=current();requireContext(t,expected);if(executor.jobs.has(t.id)||executor.recoveries.has(t.id))throw Error('Find unavailable during automation');return findPage(t,input,()=>!isClosing()&&hasActive()&&current()===t);});
+  ipcMain.handle('zero:clear-find',(e,expected)=>{mainOnly(e);if(!expected)throw Error('Document context required');const t=current();requireContext(t,expected);clearFind(t);return true;});
   ipcMain.handle('zero:exit',e=>{mainOnly(e);win.close();});
   ipcMain.handle('zero:edit',(e,method)=>{requireTrusted(e);performEdit(e.sender,method);return true;});
   ipcMain.handle('zero:terminal-history',(e,line,expected)=>{requireTrusted(e);if(role(e)==='workspace'||!expected)throw Error('Terminal context required');const t=current();requireContext(t,expected);if(t.private)return [];if(t.terminalHistory?.doc!==t.refs.document)t.terminalHistory={doc:t.refs.document,lines:[]};if(line!==null){if(typeof line!=='string'||!mayRemember(line))throw Error('Unsafe terminal history');t.terminalHistory.lines.push(line);t.terminalHistory.lines=t.terminalHistory.lines.slice(-100);}return [...t.terminalHistory.lines];});
