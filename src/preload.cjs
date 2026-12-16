@@ -1,6 +1,13 @@
 'use strict';
 const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('zero',{
+  downloads:(input,expected)=>ipcRenderer.invoke('zero:downloads',input,expected),
+  onDownloadsChanged:fn=>{const listener=()=>fn();ipcRenderer.on('zero:downloads-changed',listener);return ()=>ipcRenderer.removeListener('zero:downloads-changed',listener);},
+  clearSession:()=>ipcRenderer.invoke('zero:session-clear'),
+  chromeAction:(action,expected)=>ipcRenderer.invoke('zero:chrome-action',action,expected),
+  siteClear:expected=>ipcRenderer.invoke('zero:site-clear',expected),
+  siteInfo:expected=>ipcRenderer.invoke('zero:site-info',expected),
+  siteReset:expected=>ipcRenderer.invoke('zero:site-reset',expected),
   findPage:(request,expected)=>ipcRenderer.invoke('zero:find-page',request,expected),
   clearFind:expected=>ipcRenderer.invoke('zero:clear-find',expected),
   browserMenu:point=>ipcRenderer.invoke('zero:browser-menu',point),

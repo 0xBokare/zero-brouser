@@ -13,3 +13,10 @@ For a public release, independent review and a user-facing retention policy acro
 ## Final deletion/export controls
 
 Library provides separate confirmed clear-history, clear-bookmarks and HTTP-cache actions; cache clear is not a site-storage or cookie purge. Capture clear and security finding deletion require explicit confirmation in their workspaces. Private history and library modification remain prohibited. Shared native export replacement uses restricted temporary files and revalidation before rename; the final path has mode 0600, including overwrite. No forensic secure deletion or cancellation of an already-dispatched OS write is promised.
+
+## Phase 10.1
+Download records memory-only; private records only their tab and cleared on close, explicitly saved files remain on disk. Owned temporary transfer staging may remain after abnormal termination. No URLs with query/fragment persisted by session restore; conservative root-only opt-in, clean shutdown and consume before navigation; hostname itself may reveal interests. Notification decision memory-only/active document, expires; no device or background grants. Site info shows root-matching cookie count only. Clear supported site storage uses exact origin and explicit native confirmation; cookies are excluded because domains share them. No clipboard, credentials, automation approvals or capture restoration.
+
+Follow-up: normal closure of a private tab now awaits WebContents destruction and explicit ephemeral session data/auth-cache/connection cleanup. Shutdown drains outstanding private purges. No persistent session is purged. Native regression checks synthetic private cookies are removed and site storage reset preserves a distinct origin. Qualification follows exact CI.
+
+Private closure cancels/drains active private downloads, purges the isolated partition after native destruction and leaves already saved files intact. Native OS file chooser may maintain desktop-level recent-file metadata outside Chromium; private browsing does not guarantee OS-level trace erasure.

@@ -1,0 +1,55 @@
+name: Extended browser compatibility (synthetic and public)
+on:
+  push:
+    branches: [phase-10.1/essential-browser-features]
+    paths:
+      - tests/browser-extended.cjs
+      - tests/pdf-controls.cjs
+      - src/main.cjs
+      - .github/workflows/browser-extended.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  extended:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: node scripts/verify-lock.cjs && npm ci && npm run renderer:build
+      - run: |
+          node node_modules/electron/install.js
+          test -f node_modules/electron/dist/chrome-sandbox
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+          source=/etc/apt/sources.list.d/ubuntu.sources
+          opts=(-o "Dir::Etc::sourcelist=$source" -o "Dir::Etc::sourceparts=-" -o "Acquire::Retries=3")
+          sudo apt-get "${opts[@]}" update
+          sudo apt-get "${opts[@]}" install -y openbox wmctrl xdotool scrot
+      - name: Measure actual 1, 5 and 10 browser tabs
+        run: |
+          export ZERO_EXTENDED_PROFILE=$(mktemp -d /tmp/owl-extended-fixture-XXXXXX)
+          trap 'rm -rf "$ZERO_EXTENDED_PROFILE"' EXIT
+          xvfb-run -a bash -e -c 'openbox >/tmp/owl-extended-wm.log 2>&1 & for i in $(seq 1 50); do wmctrl -m >/dev/null 2>&1 && break; sleep .1; done; wmctrl -m; timeout 165s ./node_modules/.bin/electron tests/browser-extended.cjs'
+      - name: Probe three ordinary public informational pages
+        if: ${{ !cancelled() }}
+        run: |
+          export ZERO_EXTENDED_PROFILE=$(mktemp -d /tmp/owl-extended-fixture-XXXXXX)
+          trap 'rm -rf "$ZERO_EXTENDED_PROFILE"' EXIT
+          xvfb-run -a bash -e -c 'openbox >/tmp/owl-public-wm.log 2>&1 & for i in $(seq 1 50); do wmctrl -m >/dev/null 2>&1 && break; sleep .1; done; wmctrl -m; timeout 165s ./node_modules/.bin/electron tests/browser-extended.cjs --public'
+      - name: Probe native PDF selection, search, reviewed download and print cancellation
+        if: ${{ !cancelled() }}
+        run: |
+          export ZERO_EXTENDED_PROFILE=$(mktemp -d /tmp/owl-extended-fixture-XXXXXX)
+          trap 'rm -rf "$ZERO_EXTENDED_PROFILE"' EXIT
+          xvfb-run -a -s '-screen 0 1920x1080x24' bash -e -c 'openbox >/tmp/owl-pdf-wm.log 2>&1 & for i in $(seq 1 50); do wmctrl -m >/dev/null 2>&1 && break; sleep .1; done; wmctrl -m; timeout --signal=TERM --kill-after=5s 105s ./node_modules/.bin/electron tests/pdf-controls.cjs'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: extended-browser-diagnostics
+          path: test-diagnostics/

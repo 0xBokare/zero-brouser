@@ -12,3 +12,6 @@
 - Potential name overlap with existing Owl Browser automation product; package registry and trademark clearance unconfirmed. Do not publish before review.
 
 - Downloads and popups intentionally denied; no general session restoration, HTTP authentication UI, site-data manager or complete Chrome compatibility. PDF, media, file picker, physical scaling and real websites remain unverified.
+
+## Phase 10.1
+Phase 10 baseline 7cbbf06 green (153/12/300); new feature CI separate. Download paths reject overwrites and symlink parents; no auto execution, malware detection or persistent history, unsupported filesystems fail closed, abrupt crash may leave temporary staging. Direct downloads require recent native scope; use Save Link As where navigation invalidates it. Notification only, no allow-once/persistent/device/background grant. Cookie deletion excluded from origin storage reset; site count matches root path only. Root-only opt-in clean session restore, no POST/private/deep links or crash-loop replay. Native upload multi/drag/drop, embedded PDF, media codecs, HTML fullscreen, real websites and physical Wayland remain unqualified until actual evidence. Arbitrary popups and HTTP auth remain restricted/deferred. No public release.

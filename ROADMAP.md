@@ -52,3 +52,6 @@ Research only: separately isolated runtime, restricted 0xOwl capability-based ho
 ## Phase 13 — Ecosystem and platform expansion
 
 Future only: extension development tools, additional declarative automation, data extraction, advanced developer tooling, Windows/macOS builds, compatibility/accessibility, community documentation.
+
+## Updated Phase 10 sequence
+Phase 10 automated qualification complete at 7cbbf06; Phase 10.1 essential browser functionality (downloads, native uploads, scoped permissions, site information, restoration, PDF/media qualification, menus/shortcuts). Phase 10.2 physical Kali/FUSE/Wayland, real sites, accessibility, maintainer fixes, independent security, name/legal, native inventory and approved provenance/signing, sequential authorized PR integration and approved in-place rename. Phase 11 public Linux 0.1.0-alpha.1 only after explicit release approval. Phase 12 isolated executable runtime research, no unrestricted code. Phase 13 SDK ecosystem, Phase 14 advanced developer/security tools, Phase 15 Windows/macOS qualification.

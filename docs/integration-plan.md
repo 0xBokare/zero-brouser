@@ -19,3 +19,6 @@ For each PR in numerical order: obtain maintainer authorization, review changes 
 ## Repository rename
 
 Proposed 0xBokare/0xOwl; owner authorization required. Confirm availability at execution, resolve Owl Browser/OwlXBrowser confusion and obtain legal review. Preserve repository identity/issues/PRs/history/Actions/evidence via in-place rename; never create a replacement repository. Before rename inventory remotes, CI links, metadata, docs, integrations and package URLs. After authorized rename verify redirects, update remotes and links, recheck integrations and preserve historical URLs. No rename now.
+
+## Phase 10.1 and Phase 10.2
+Phase 10 exact head 7cbbf06c6bfefd5a7ba23461e48324671612bfb2 green in push 49777244312, PR 49777257023 and stability 49777244278. Main remains d3eb3e1f800af2bd4ff5fd19fbb6e911657cda9e. PRs #4–10 inspected open/draft/unmerged/mergeable. Draft #11 base phase-10/stabilization-integration. Sequence #4→#5→#6→#7→#8→#9→#10→#11 only after explicit authorization, actual merge revision fresh CI, then retarget next with approval; stop on failure, conflict or security blocker. Phase 10.2 physical/independent review, name/legal, inventory/provenance, accessibility and authorized rename before Phase 11. No history rewrite, branch deletion, release or version change.

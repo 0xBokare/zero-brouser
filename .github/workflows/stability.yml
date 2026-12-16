@@ -4,6 +4,12 @@ on:
     paths:
       - tests/stability-probe.cjs
       - tests/phase8-desktop.cjs
+      - tests/browser-native.cjs
+      - tests/native-browser-dialog.cjs
+      - src/main.cjs
+      - src/main/browser/downloads.cjs
+      - src/main/browser/site-permissions.cjs
+      - src/main/browser/session-restore.cjs
       - scripts/stability.sh
       - .github/workflows/stability.yml
   workflow_dispatch:

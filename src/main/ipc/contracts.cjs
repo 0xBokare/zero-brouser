@@ -5,6 +5,7 @@ const webURL=z.string().max(2048).refine(value=>{
 },'Expected an HTTP(S) URL without credentials');
 const settingsSchema=z.strictObject({
   homepage:webURL,
+  startupMode:z.enum(['new','restore']).default('new'),
   searchEngine:z.enum(['duckduckgo','google','bing']),
   theme:z.enum(['dark','light']),
   terminalFontSize:z.number().int().min(11).max(24),
@@ -16,7 +17,7 @@ const settingsSchema=z.strictObject({
   onboardingDismissed:z.boolean().default(false),
   defaultZoom:z.number().min(0.75).max(2)
 });
-const defaults=Object.freeze({homepage:'https://duckduckgo.com/',searchEngine:'duckduckgo',theme:'dark',terminalFontSize:13,inspectorVisible:true,inspectorWidth:320,terminalHeight:230,activityCollapsed:false,rememberHistory:true,onboardingDismissed:false,defaultZoom:1});
+const defaults=Object.freeze({homepage:'https://duckduckgo.com/',startupMode:'new',searchEngine:'duckduckgo',theme:'dark',terminalFontSize:13,inspectorVisible:true,inspectorWidth:320,terminalHeight:230,activityCollapsed:false,rememberHistory:true,onboardingDismissed:false,defaultZoom:1});
 const expectedContextSchema=z.strictObject({tabId:z.number().int().positive(),documentId:z.string().min(1).max(256)});
 function requireContext(tab,input){if(input===undefined)return;const expected=expectedContextSchema.parse(input);if(tab.id!==expected.tabId||tab.refs.document!==expected.documentId)throw Error('Active document changed before dispatch');}
 const commandSchema=z.string().min(1).max(4096);

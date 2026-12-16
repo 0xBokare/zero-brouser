@@ -1,8 +1,8 @@
 'use strict';
-const {app,BrowserWindow}=require('electron'),assert=require('node:assert/strict'),https=require('node:https'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const {app,BrowserWindow}=require('electron'),assert=require('node:assert/strict'),https=require('node:https'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),{execFileSync,spawn}=require('node:child_process');
 const root=process.env.ZERO_HTTPS_FIXTURE;if(!root)throw Error('Use isolated fixture runner');
 const removed=process.env.ZERO_HTTPS_TRUST_REMOVED==='1';
-app.setPath('userData',path.join(root,removed?'removed-profile':'profile'));const servers=[];
+app.setPath('userData',path.join(root,removed?'removed-profile':'profile'));app.setPath('downloads',root);const servers=[];
 app.commandLine.appendSwitch('host-resolver-rules','MAP zero-mixed.test 127.0.0.1');
 require('../src/main.cjs');
 function stage(name){console.log('HTTPS_STAGE '+name);}
@@ -18,8 +18,9 @@ async function main(){
  for(const kind of ['valid','mismatch','untrusted','expired']){
   ports[kind]=await listen(https.createServer({key:fs.readFileSync(path.join(root,kind+'.key')),cert:fs.readFileSync(path.join(root,kind+'.crt'))},(req,res)=>{
    if(req.url==='/downgrade'){res.writeHead(302,{Location:'http://127.0.0.1:'+plain});res.end();return;}
+   if(req.url==='/download'){const data='TLS native download fixture';res.writeHead(200,{'Content-Type':'text/plain','Content-Disposition':'attachment; filename="tls-fixture.txt"','Content-Length':Buffer.byteLength(data)});res.end(data);return;}
    res.writeHead(200,{'Content-Type':'text/html','X-Content-Type-Options':'nosniff','Strict-Transport-Security':'max-age=3600','Set-Cookie':'fixture=not-exported; Secure; HttpOnly; SameSite=Lax'});
-   res.end('<title>Zero HTTPS fixture</title><p>Local HTTPS fixture</p>');
+   res.end('<title>Zero HTTPS fixture</title><p>Local HTTPS fixture</p><a id="tls-download" href="/download" download>Save HTTPS fixture</a>');
   }));
  }
  securePort=ports.valid;
@@ -33,6 +34,9 @@ async function main(){
  await ok('network start');await ok('open '+origin);
  const view=await until(()=>win.contentView.children.find(v=>v.webContents?.getURL().startsWith(origin)));
  assert.equal(view.webContents.getLastWebPreferences().sandbox,true);
+ const target=path.join(root,'tls-fixture.txt');const worker=spawn('node',[path.join(__dirname,'native-browser-dialog.cjs'),'Save download from|Save As|Save new file','save',target,'phase101-https-download'],{stdio:'inherit'});const dialogDone=new Promise((r,j)=>{worker.once('error',j);worker.once('exit',code=>code===0?r():j(Error('HTTPS native download dialog failed')));});wFocus();function wFocus(){win.focus();view.webContents.focus();}
+ await until(()=>view.webContents.isFocused());const rect=await view.webContents.executeJavaScript('document.querySelector("#tls-download").getBoundingClientRect().toJSON()'),wb=win.getContentBounds(),vb=view.getBounds();execFileSync('xdotool',['mousemove',String(Math.round(wb.x+vb.x+rect.x+rect.width/2)),String(Math.round(wb.y+vb.y+rect.y+rect.height/2)),'click','1']);await dialogDone;await until(()=>fs.existsSync(target));assert.equal(fs.readFileSync(target,'utf8'),'TLS native download fixture');console.log('PHASE101_HTTPS_DOWNLOAD_VERIFIED');
+
  const headers=await ok('security headers');assert(headers.available);assert(headers.findings.some(f=>f.evidence==='x-content-type-options: nosniff'));
  const cookies=await ok('security cookies');assert(cookies.rows.some(c=>c.secure&&c.httpOnly));assert(!JSON.stringify(cookies).includes('not-exported'));
  const transport=await ok('security transport');assert.equal(transport.origin,origin);assert(transport.tls.some(t=>t.state==='secure'));

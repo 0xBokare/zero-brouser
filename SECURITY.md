@@ -35,3 +35,6 @@ Phase 8 candidate `22aa2942f7137e26ff865efd30519f9e12530e38` passed native secur
 
 ## Phase 10 review
 See [internal threat-model review](docs/security-review-phase-10.md). Find/link and clipboard actions remain scoped; workflow plan commitments and semantic checks do not replace independent sensitive-operation confirmation. No unrestricted guest code, CDP, file or shell access. Report issues using the existing disclosure route with sanitized synthetic evidence, not secrets or profiles. Native component inventory, independent review and authorized provenance/signing remain release gates.
+
+## Phase 10.1
+New ordinary browser features are not automation capabilities. See docs/security-review-phase-10.1.md and docs/download-manager.md; no automatic file execution, unrestricted filesystem/clipboard/guest scripts, broad device permissions or certificate bypass. Report security issues privately under existing disclosure process; never attach actual personal files, cookie values, credentials or profiles. Native and independent qualification remain required.

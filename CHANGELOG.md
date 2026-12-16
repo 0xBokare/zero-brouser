@@ -103,3 +103,8 @@ Corrected async clipboard handling, fixed viewport reflow during commands, prese
 - Native context menu clipboard regression and visual readiness improvements; exact approved Phase 9 profile compatibility and packaged icon evidence.
 - Ephemeral workflow plan commitment, semantic target revalidation and revocation; independent sensitive confirmations retained.
 - Expanded 300-cycle floating-window lifecycle workload, compatibility/physical/security/integration documentation and release blockers. Version 0.0.1 unchanged; exact CI in draft PR #10.
+
+## Unreleased — Phase 10.1 essential browser functionality
+- Native reviewed download manager with async staging, progress, cancellation, explicit link saves, no overwrite and private memory-only records.
+- Limited notification decisions, site information and exact-origin supported storage reset; opt-in clean root-only session restore.
+- Native browser keyboard/menu actions, audio indicator/mute, HTTP/HTTPS/download/upload/media/PDF fixture and multi-process session tests. Scope/verification limitations in docs. No version change.

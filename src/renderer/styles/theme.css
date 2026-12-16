@@ -63,3 +63,7 @@ input:not([type=checkbox]):not([type=range]),select{border:1px solid var(--borde
 
 /* Find bar reserves real chrome space, not a remote-view overlay. */
 .find-bar{display:flex;justify-content:flex-end;align-items:center;gap:6px;padding:5px 10px;flex-shrink:0;background:var(--surface);border-bottom:1px solid var(--border);font-size:12px}.find-bar input{width:min(300px,45vw);min-width:80px;padding:5px 8px;border:1px solid var(--border);border-radius:5px;background:var(--bg)}.find-bar span{min-width:58px;text-align:center;color:var(--muted)}.find-bar button{padding:4px 9px}
+
+.download-panel{flex-shrink:0;max-height:250px;overflow:auto;background:var(--surface);border-bottom:1px solid var(--border);padding:8px 16px;font-size:12px}.download-panel.expanded{max-height:55vh}.download-panel header,.download-panel article>div{display:flex;align-items:center;gap:8px}.download-panel header strong{flex:1}.download-panel article{display:flex;flex-direction:column;gap:5px;padding:8px 0;border-top:1px solid var(--border)}.download-panel small,.download-panel span{color:var(--muted);overflow-wrap:anywhere}.download-panel strong{overflow-wrap:anywhere}.download-panel progress{width:100%;accent-color:var(--accent)}.download-panel p{padding:5px 0;color:var(--muted)}
+
+.download-toolbar{position:relative;display:flex;flex-shrink:0}.download-count{position:absolute;right:0;top:0;min-width:13px;height:13px;line-height:13px;text-align:center;background:var(--accent);color:var(--bg);border-radius:7px;font-size:9px;pointer-events:none}
