@@ -1,0 +1,3 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),{References}=require('../src/core/references.cjs'),{action}=require('../src/core/elements.cjs');
+test('blank or hidden tab rejects foreign opaque references before interaction without approval',async()=>{const a=new References(1),b=new References(2),ref=a.commit(a.begin(),[{name:'Test',type:'button'}])[0].id;const tab={refs:b,isInteractive:()=>false};let approvals=0;const approve=()=>approvals++;await assert.rejects(action(tab,'click',ref,undefined,new AbortController().signal,approve),{code:'STALE'});await assert.rejects(action(tab,'click','Test',undefined,new AbortController().signal,approve),{code:'DENIED'});assert.equal(approvals,0);});

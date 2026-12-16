@@ -26,3 +26,9 @@ Local extension manifests are untrusted JSON, strict bounded schemas, no archive
 
 ## Reporting a vulnerability
 Use the repository Security tab / private vulnerability reporting if enabled. If unavailable, contact the maintainer through their public GitHub profile and request a private reporting channel without posting vulnerability details. Do not disclose secrets, credentials, real browsing data or exploit instructions in public issues. Include revision, platform, a synthetic reproducible case, impact and mitigation if known. This is a personal experimental project, not a guaranteed response-time service. No independent professional audit has occurred. See [current readiness](docs/release-readiness.md) and [privacy](docs/privacy-and-data-retention.md).
+
+## Phase 8 development boundaries
+
+Native tool windows use exact sender/frame identity and scoped command IPC; no remote preload, Node integration, arbitrary executable scripting, website clipboard permission relaxation or TLS override. Reviewed interaction sessions are explicit, bounded and revocable. Independent review, final native qualification and physical acceptance remain pending.
+
+Phase 8 candidate `22aa2942f7137e26ff865efd30519f9e12530e38` passed native security regression, isolated HTTPS rejection, sandboxed unpacked/extracted launch and both audit reports (zero known findings at time of CI). This is not a security certification or authorization to publish. Physical and independent acceptance remain pending.

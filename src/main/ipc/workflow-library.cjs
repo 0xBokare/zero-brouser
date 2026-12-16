@@ -26,10 +26,10 @@ const request=z.discriminatedUnion('action',[
  z.strictObject({action:z.literal('import')}),
  z.strictObject({action:z.literal('export'),id})
 ]);
-function registerWorkflowLibrary({ipcMain,win,dialog,executor,current,store,recording,isTrusted}){
+function registerWorkflowLibrary({ipcMain,win,getDialogWindow=()=>win,requireExpected=()=>false,dialog,executor,current,store,recording,isTrusted}){
  let dialogPending=false,lastDirectory;
  ipcMain.handle('zero:workflow-library',async(e,input,expected)=>{
-  if(!isTrusted(e))throw Error('Untrusted IPC sender');
+  if(!isTrusted(e))throw Error('Untrusted IPC sender');if(requireExpected(e)&&!expected)throw Error('Tool library requires document context');
   const req=request.parse(input),tab=current();requireContext(tab,expected);const document=tab.refs.document;
   if(tab.private||tab.retiring)throw Error('Workflow library unavailable in private or recovering tab');
   if(req.action==='list')return store.list();
@@ -43,7 +43,7 @@ function registerWorkflowLibrary({ipcMain,win,dialog,executor,current,store,reco
   const check=()=>{if(!isTrusted(e)||current()!==tab||tab.refs.document!==document||tab.private||tab.retiring||executor.jobs.size||executor.recoveries.size)throw Error('Workflow file operation scope changed');};
   try{
   if(req.action==='import'){
-   const selected=await dialog.showOpenDialog(win,{title:'Import workflow JSON (review before running)',properties:['openFile'],buttonLabel:'Import',...(lastDirectory?{defaultPath:lastDirectory}:{}),filters:[{name:'Zero workflow JSON',extensions:['json']}]});
+   const selected=await dialog.showOpenDialog(getDialogWindow(),{title:'Import workflow JSON (review before running)',properties:['openFile'],buttonLabel:'Import',...(lastDirectory?{defaultPath:lastDirectory}:{}),filters:[{name:'Zero workflow JSON',extensions:['json']}]});
    console.info('WORKFLOW_IMPORT dialog',JSON.stringify({canceled:selected.canceled,pathCount:selected.filePaths.length}));
    if(selected.canceled)return null;
    if(selected.filePaths.length!==1)throw Error('Select exactly one workflow file');
@@ -54,7 +54,7 @@ function registerWorkflowLibrary({ipcMain,win,dialog,executor,current,store,reco
    lastDirectory=path.dirname(selected.filePaths[0]);console.info('WORKFLOW_IMPORT persisted');return row;
   }
   const workflow=store.get(req.id);
-  const selected=await dialog.showSaveDialog(win,{title:'Export workflow definition (review for sensitive data)',defaultPath:'zero-workflow.json',filters:[{name:'JSON',extensions:['json']}]});
+  const selected=await dialog.showSaveDialog(getDialogWindow(),{title:'Export workflow definition (review for sensitive data)',defaultPath:'zero-workflow.json',filters:[{name:'JSON',extensions:['json']}]});
   if(selected.canceled||!selected.filePath)return null;
   check();
   await safeExport(selected.filePath,JSON.stringify(workflow,null,2)+'\n',()=>{check();if(executor.jobs.size||executor.recoveries.size)throw Error('Browser operation started during export');if(JSON.stringify(store.get(req.id))!==JSON.stringify(workflow))throw Error('Saved definition changed during export');});

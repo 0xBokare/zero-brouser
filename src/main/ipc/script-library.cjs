@@ -10,10 +10,10 @@ const request=z.discriminatedUnion('action',[
  z.strictObject({action:z.literal('validate'),script:z.unknown()}),z.strictObject({action:z.literal('delete'),id}),
  z.strictObject({action:z.literal('import')}),z.strictObject({action:z.literal('export'),id})
 ]);
-function registerScriptLibrary({ipcMain,win,dialog,executor,current,store,isTrusted}){
+function registerScriptLibrary({ipcMain,win,getDialogWindow=()=>win,requireExpected=()=>false,dialog,executor,current,store,isTrusted}){
  let pending=false;
  ipcMain.handle('zero:script-library',async(e,input,expected)=>{
-  if(!isTrusted(e))throw Error('Untrusted IPC sender');
+  if(!isTrusted(e))throw Error('Untrusted IPC sender');if(requireExpected(e)&&!expected)throw Error('Tool library requires document context');
   const req=request.parse(input),tab=current();requireContext(tab,expected);const document=tab.refs.document;
   const check=()=>{if(!isTrusted(e)||current()!==tab||tab.refs.document!==document||tab.private||tab.retiring)throw Error('Script library unavailable in this scope');};
   check();if(req.action==='list')return store.list();
@@ -24,14 +24,14 @@ function registerScriptLibrary({ipcMain,win,dialog,executor,current,store,isTrus
   pending=true;
   try{
    if(req.action==='import'){
-    const selected=await dialog.showOpenDialog(win,{title:'Import Zero Script draft JSON (never executes)',buttonLabel:'Import',properties:['openFile'],filters:[{name:'Zero script JSON',extensions:['json']}]});
+    const selected=await dialog.showOpenDialog(getDialogWindow(),{title:'Import Zero Script draft JSON (never executes)',buttonLabel:'Import',properties:['openFile'],filters:[{name:'Zero script JSON',extensions:['json']}]});
     if(selected.canceled)return null;if(selected.filePaths.length!==1)throw Error('Select one script draft');
     check();const raw=await readImport(selected.filePaths[0],131072);check();
     if(executor.jobs.size||executor.recoveries.size)throw Error('Browser operation started during import');
     return store.save(null,validateDraft(JSON.parse(raw)));
    }
    const script=store.get(req.id);
-   const selected=await dialog.showSaveDialog(win,{title:'Export Zero Script draft (review for secrets)',buttonLabel:'Export',defaultPath:'zero-script.json',filters:[{name:'Zero script JSON',extensions:['json']}]});
+   const selected=await dialog.showSaveDialog(getDialogWindow(),{title:'Export Zero Script draft (review for secrets)',buttonLabel:'Export',defaultPath:'zero-script.json',filters:[{name:'Zero script JSON',extensions:['json']}]});
    if(selected.canceled||!selected.filePath)return null;check();if(executor.jobs.size||executor.recoveries.size)throw Error('Browser operation started during export');
    await safeExport(selected.filePath,JSON.stringify(script,null,2)+'\n',()=>{check();if(executor.jobs.size||executor.recoveries.size)throw Error('Browser operation started during export');if(JSON.stringify(store.get(req.id))!==JSON.stringify(script))throw Error('Saved definition changed during export');});return true;
   }finally{pending=false;}

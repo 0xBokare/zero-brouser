@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
-import type {Settings} from '../../shared/contracts';
-export function SettingsPanel({settings,save}:{settings:Settings;save:(s:Settings)=>Promise<void>}){
+import type {Settings,Layout} from '../../shared/contracts';
+export function SettingsPanel({settings,save,layout,resetLayout,setSide}:{settings:Settings;save:(s:Settings)=>Promise<void>;layout:Layout;resetLayout:()=>void;setSide:(side:Layout['side'])=>void}){
  const [draft,setDraft]=useState(settings),[saving,setSaving]=useState(false);
  useEffect(()=>setDraft(settings),[settings]);
  function update<K extends keyof Settings>(key:K,value:Settings[K]){setDraft(s=>({...s,[key]:value}));}
@@ -12,8 +12,8 @@ export function SettingsPanel({settings,save}:{settings:Settings;save:(s:Setting
  <div className="settings-group"><h2>Privacy</h2><label className="checkbox-label"><input type="checkbox" checked={draft.rememberHistory} onChange={e=>update('rememberHistory',e.target.checked)}/> Remember future browsing history</label><p className="muted">Private tabs never record history. Disabling history does not erase existing entries; use Clear history in Library.</p></div>
  <div className="settings-group"><h2>Appearance and workspace</h2><label>Theme<select aria-label="Theme" value={draft.theme} onChange={e=>update('theme',e.target.value as Settings['theme'])}><option value="dark">Dark — Zero</option><option value="light">Light</option></select></label>
  <label>Terminal font size · {draft.terminalFontSize}px<input aria-label="Terminal font size" type="range" min="11" max="24" value={draft.terminalFontSize} onChange={e=>update('terminalFontSize',Number(e.target.value))}/></label>
- <label>Terminal height · {draft.terminalHeight}px<input type="range" min="140" max="600" value={draft.terminalHeight} onChange={e=>update('terminalHeight',Number(e.target.value))}/></label>
- <label>Inspector width · {draft.inspectorWidth}px<input type="range" min="240" max="600" value={draft.inspectorWidth} onChange={e=>update('inspectorWidth',Number(e.target.value))}/></label>
- <label className="checkbox-label"><input type="checkbox" checked={draft.inspectorVisible} onChange={e=>update('inspectorVisible',e.target.checked)}/> Show inspector</label><label className="checkbox-label"><input type="checkbox" checked={draft.activityCollapsed} onChange={e=>update('activityCollapsed',e.target.checked)}/> Collapse activity sidebar</label></div>
+ <label>Terminal height · {draft.terminalHeight}px<input aria-label="Terminal height" type="range" min="140" max="600" value={draft.terminalHeight} onChange={e=>update('terminalHeight',Number(e.target.value))}/></label>
+ <label>Workspace width · {draft.inspectorWidth}px<input aria-label="Workspace width" type="range" min="240" max="600" value={draft.inspectorWidth} onChange={e=>update('inspectorWidth',Number(e.target.value))}/></label>
+ <label>Dock side<select aria-label="Workspace dock side" value={layout.side} onChange={e=>setSide(e.target.value as Layout['side'])}><option value="right">Right</option><option value="left">Left</option></select></label><button type="button" onClick={resetLayout}>Reset layout</button><p className="muted">Ctrl+Shift+E toggles workspace. Ctrl+` toggles terminal. Dock and float controls are in each tool header.</p></div>
  <button className="primary" type="submit" disabled={saving}>{saving?'Saving…':'Save settings'}</button></form></div>;
 }

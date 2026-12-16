@@ -24,7 +24,7 @@ app.whenReady().then(async()=>{
   assert.equal(rows.installed.length,2);
   assert.equal(rows.installed.find(r=>r.manifest.id==='zero.table-exporter').reviewRequired,true);
   assert.equal(rows.installed.find(r=>r.manifest.id==='zero.link-collector').enabled,true);
-  stage='quarantine UI';await ui('document.querySelector("[title=Extensions]").click()');
+  stage='quarantine UI';await ui('window.zero.layout({action:"mode",kind:"workspace",mode:"docked"})');await until(()=>ui('Boolean(document.querySelector("[title=Extensions]"))'));await ui('document.querySelector("[title=Extensions]").click()');
   await until(()=>ui('document.querySelector(".extension-workspace")?.textContent.includes("Quarantined")'));
   await ui('Array.from(document.querySelectorAll(".extension-workspace .library-row")).find(b=>b.textContent.includes("Quarantined")).click()');
   await until(()=>ui('document.querySelector(".extension-workspace")?.textContent.includes("Bundled definition changed")'));
@@ -40,13 +40,15 @@ app.whenReady().then(async()=>{
   const review=await ok('extension prepare zero.table-exporter');
   assert.equal((await ok(review.command)).status.status,'completed');
   assert.equal((await ok('extension info zero.link-collector')).enabled,true);
+  stage='layout persistence';await ui('window.zero.layout({action:"side",side:"left"})');await ui('window.zero.layout({action:"mode",kind:"terminal",mode:"floating"})');await until(()=>BrowserWindow.getAllWindows().some(w=>w.getTitle()==='Zero Terminal'));assert.equal((await ui('window.zero.getState().then(s=>s.layout)')).terminal,'floating');
   stage='peer verification';report('ready');console.log('PROFILE_PRIMARY_READY');
   await until(()=>require('node:fs').existsSync(require('node:path').join(profile,'finish-probe')),60000);
   assert.equal((await ok('extension info zero.table-exporter')).enabled,true);
  }else if(mode==='restart'){
   assert.equal(rows.installed.length,2);
   assert(rows.installed.every(r=>r.enabled&&!r.reviewRequired));
+  stage='layout restore';const restored=await ui('window.zero.getState().then(s=>s.layout)');assert.equal(restored.side,'left');assert.equal(restored.terminal,'floating');await until(()=>BrowserWindow.getAllWindows().some(w=>w.getTitle()==='Zero Terminal'&&w.isVisible()));await ui('window.zero.layout({action:"reset"})');await until(()=>BrowserWindow.getAllWindows().length===1);assert.equal((await ui('window.zero.getState().then(s=>s.layout)')).terminal,'hidden');console.log('PHASE8_PROFILE_LAYOUT_RESTART_VERIFIED');
   console.log('PROFILE_RESTART_VERIFIED');
- }else{assert.equal(rows.installed.length,0);console.log('PROFILE_INDEPENDENT_VERIFIED');}
+ }else{assert.equal(rows.installed.length,0);const layout=await ui('window.zero.getState().then(s=>s.layout)');assert.equal(layout.workspace,'hidden');assert.equal(layout.terminal,'hidden');console.log('PROFILE_INDEPENDENT_VERIFIED');}
  stage='shutdown';report('closing');w.close();
 }).catch(e=>{report('failure',{message:e.message});console.error(e);app.exit(1);});

@@ -82,3 +82,11 @@ Desktop/benchmark/soak need X11 or Xvfb and a window manager. See [testing](docs
 [Architecture](docs/architecture.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security reporting](SECURITY.md) · [License](LICENSE).
 
 Author: **0xBokare**.
+
+## Phase 8 development
+
+Draft [PR #8](https://github.com/0xBokare/zero-brouser/pull/8) introduces browser-first chrome and independent docked/native-floating tools. Checkout `phase-8/native-browser-experience` for source development only; native qualification and packaging must pass before it is accepted. [Phase 8 status](docs/phase-8.md) · [Interface](docs/browser-interface.md) · [Workspace](docs/workspace-management.md) · [Clipboard](docs/clipboard-behavior.md). The Phase 7 verified artifact is not a Phase 8 build.
+
+### Verified Phase 8 internal candidate
+
+[Download Linux x64 AppImage and verification inventory](https://github.com/0xBokare/zero-brouser/actions/runs/49746326512/artifacts/16974462594) (implementation `22aa2942f7137e26ff865efd30519f9e12530e38`, version 0.0.1, unsigned). [Successful push](https://github.com/0xBokare/zero-brouser/actions/runs/49746326512) · [Successful PR](https://github.com/0xBokare/zero-brouser/actions/runs/49746334428) · [Native screenshots](https://github.com/0xBokare/zero-brouser/actions/runs/49746326512/artifacts/16974621561). Automated gates passed; physical acceptance remains pending. Use the checksum/inventory and a disposable non-root profile; never disable Chromium sandbox.

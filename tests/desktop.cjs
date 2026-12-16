@@ -1,5 +1,5 @@
 'use strict';
-const {app,BrowserWindow,webContents,nativeImage}=require('electron');const assert=require('node:assert/strict');const http=require('node:http');const fs=require('node:fs');const os=require('node:os');const path=require('node:path');
+const {app,BrowserWindow,webContents,nativeImage,clipboard}=require('electron');const assert=require('node:assert/strict');const http=require('node:http');const fs=require('node:fs');const os=require('node:os');const path=require('node:path');
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'zero-test-'));app.setPath('userData',profile);
 const fixture=fs.readFileSync(path.join(__dirname,'../demo/index.html'));const advanced=fs.readFileSync(path.join(__dirname,'../demo/advanced.html'));const frameFixture=fs.readFileSync(path.join(__dirname,'../demo/advanced-frame.html'));const securityLab=fs.readFileSync(path.join(__dirname,'../demo/zero-security-lab.html'));const server=http.createServer((req,res)=>{
  if(req.url==='/network-redirect'){res.writeHead(302,{Location:'/network-data?secret=fixture-secret-592'});res.end();return;}
@@ -54,12 +54,12 @@ async function profileRegression(url){
   const primary=launch(shared,'primary');
   await ready(primary);
   assert.equal(fs.readFileSync(file+'.phase6.bak','utf8'),legacy);
-  const snapshot=fs.readFileSync(file,'utf8');
+  const snapshot=fs.readFileSync(file,'utf8'),layoutFile=path.join(shared,'zero-layout.json'),layoutSnapshot=fs.readFileSync(layoutFile,'utf8');
   const secondary=launch(shared,'secondary');await finished(secondary);
-  assert.equal(fs.readFileSync(file,'utf8'),snapshot);
+  assert.equal(fs.readFileSync(file,'utf8'),snapshot);assert.equal(fs.readFileSync(layoutFile,'utf8'),layoutSnapshot);
   const separate=launch(independent,'independent');await finished(separate);assert(separate.output().includes('PROFILE_INDEPENDENT_VERIFIED'));
   fs.writeFileSync(path.join(shared,'finish-probe'),'done');await finished(primary);
-  const restart=launch(shared,'restart');await finished(restart);assert(restart.output().includes('PROFILE_RESTART_VERIFIED'));
+  const restart=launch(shared,'restart');await finished(restart);assert(restart.output().includes('PROFILE_RESTART_VERIFIED'));assert(restart.output().includes('PHASE8_PROFILE_LAYOUT_RESTART_VERIFIED'));
   console.log('PHASE7_PROFILE_REGRESSION migration quarantine recovery secondary exit independent profile restart verified');
  }catch(e){for(const p of children)console.error('PROFILE_CHILD_DIAGNOSTIC',p.output());throw e;}finally{for(const p of children)if(p.child.exitCode===null&&p.child.signalCode===null)p.child.kill('SIGKILL');await Promise.all(children.map(p=>p.done));fs.rmSync(root,{recursive:true,force:true});}
 }
@@ -68,8 +68,8 @@ let testTeardownReady=false;
 app.on('before-quit',e=>{if(!testTeardownReady)e.preventDefault();});
 const watchdog=setTimeout(()=>{console.error('Desktop watchdog timed out');app.exit(1);},300000);
 async function main(){await new Promise(r=>server.listen(0,'127.0.0.1',r));require('../src/main.cjs').authorizeFixture('http://127.0.0.1:'+server.address().port);await app.whenReady();const w=await until(()=>BrowserWindow.getAllWindows()[0]);await until(()=>w.webContents.executeJavaScript('Boolean(window.zero && document.querySelector("#tabs button"))').catch(()=>false));
-assert(await w.webContents.executeJavaScript('Boolean(document.querySelector("[data-renderer=react]")&&document.querySelector(".xterm"))'),'React and xterm must be mounted');
-const ui=script=>w.webContents.executeJavaScript(script);
+assert(await w.webContents.executeJavaScript('Boolean(document.querySelector("[data-renderer=react]")&&!document.querySelector(".xterm")&&!document.querySelector(".activity"))'),'Fresh installation must be browser first');
+const ui=async script=>{try{return await w.webContents.executeJavaScript(script);}catch(e){console.error('DESKTOP_UI_FAILURE',script.slice(0,180),e.message);throw e;}};
 const {execFileSync}=require('node:child_process');
 const nativeKey=(...keys)=>execFileSync('xdotool',['key',...keys],{timeout:3000});
 const focusTerminal=async()=>{
@@ -92,10 +92,10 @@ async function viewMatches(){
 }
 const run=line=>w.webContents.executeJavaScript('window.zero.command('+JSON.stringify(line)+')');const ok=async line=>{const r=await run(line);assert.equal(r.ok,true,JSON.stringify(r));return r.data;};const url='http://127.0.0.1:'+server.address().port;
 await until(()=>ui('Boolean(document.querySelector(".onboarding-banner"))'));
-await screenshot('zero-phase75-first-run');
+await screenshot('zero-phase8-new-tab');await screenshot('zero-phase75-first-run');
 await ui('Array.from(document.querySelectorAll(".onboarding-banner button")).find(b=>b.textContent==="Dismiss").click()');
 await until(()=>ui('!document.querySelector(".onboarding-banner")'));assert.equal((await ui('window.zero.getSettings()')).onboardingDismissed,true);
-await ui('document.querySelector("[title=Help]").click()');await until(()=>ui('Boolean(document.querySelector(".help-workspace")&&document.querySelector(".help-steps li"))'));
+await ui('document.querySelector("#toggle-inspector").click()');await until(()=>ui('Boolean(document.querySelector(".activity"))'));await ui('document.querySelector("#toggle-terminal").click()');await until(()=>ui('Boolean(document.querySelector(".xterm"))'));await ui('Array.from(document.querySelectorAll("button")).find(b=>b.title==="Expand workspace").click()');await ui('document.querySelector("[title=Help]").click()');await until(()=>ui('Boolean(document.querySelector(".help-workspace")&&document.querySelector(".help-steps li"))'));
 await screenshot('zero-phase75-help');
 await ui(`(()=>{const f=document.querySelector('#command-search');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(f,'data.read');f.dispatchEvent(new Event('input',{bubbles:true}));})()`);await until(()=>ui('document.querySelectorAll(".help-group article").length>0&&Array.from(document.querySelectorAll(".help-group article")).every(e=>e.textContent.includes("data.read"))'));
 const registrySpecs=await ui('window.zero.getCommands()');for(const name of ['page info','page scan','element list','extract table','data list','data preview','extension list'])assert(registrySpecs.some(c=>c.name===name&&c.min===0),name);
@@ -106,7 +106,7 @@ await ok('open '+url);assert.equal(await ok('page title'),'Zero local demo');con
 const outsider=new BrowserWindow({show:false,webPreferences:{preload:path.join(__dirname,'unauthorized-preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false}});await outsider.loadURL('data:text/html,<title>IPC negative test</title>');assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorized()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedSettings()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedClipboard()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedWorkflowLibrary()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedNetwork()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedSecurity()'),/Untrusted IPC sender/);assert.match(await outsider.webContents.executeJavaScript('window.attemptUnauthorizedExtension()'),/Untrusted IPC sender/);outsider.destroy();
 diagnosticPage=page;diagnosticWindow=w;
 await w.webContents.executeJavaScript(`window.uiPointerTrace=[];for(const type of ['pointerdown','pointerup','click'])document.addEventListener(type,e=>window.uiPointerTrace.push({type,x:e.clientX,y:e.clientY,target:e.target.id||e.target.tagName}),true)`);
-w.show();w.focus();page.focus();await until(()=>w.isFocused()&&page.isFocused());
+w.show();w.focus();page.focus();await until(()=>w.isFocused()&&page.isFocused());await until(viewMatches);
 page.on('before-mouse-event',(_event,input)=>console.log('NATIVE_MOUSE',JSON.stringify(input)));
 const first=(await ok('page scan')).elements;assert(first.some(r=>r.name==='Name'));assert.equal((await run('click "Duplicate"')).code,'AMBIGUOUS');const pending=run('wait "Disabled"');await until(async()=> (await run('page title')).code==='BUSY');assert.equal((await ok('stop')).requested,true);assert.equal((await pending).code,'CANCELLED');await ok('element highlight '+first.find(r=>r.name==='Name').id);await ok('fill "Name" "Example User"');assert.equal(await page.executeJavaScript('document.getElementById("name").value'),'Example User');await ok('click "Submit"');try{await until(async()=>await page.executeJavaScript('document.getElementById("result").textContent')==='Submitted');}finally{await diagnostics();}assert.equal(await page.executeJavaScript('document.getElementById("result").textContent'),'Submitted');assert(await page.executeJavaScript('window.pointerTrace.some(e=>e.type==="click"&&e.target==="submit"&&e.trusted)'),'Submit must receive a trusted native click');
 await ok('clear "Name"');assert.equal(await page.executeJavaScript('document.getElementById("name").value'),'');
@@ -633,4 +633,4 @@ main().then(async()=>{
  server.closeAllConnections();await new Promise(resolve=>server.close(resolve));
  console.log('TEST_SHUTDOWN fixture-closed');testTeardownReady=true;clearTimeout(watchdog);app.quit();
  // window-all-closed triggers normal app.quit, no forced success exit.
-}).catch(async e=>{console.error(e);await diagnostics().catch(console.error);await physicalProbe().catch(console.error);clearTimeout(watchdog);server.close();app.exit(1);});
+}).catch(async e=>{console.error(e);await Promise.race([(async()=>{await diagnostics().catch(console.error);await physicalProbe().catch(console.error);})(),delay(12000)]);clearTimeout(watchdog);server.close();app.exit(1);});

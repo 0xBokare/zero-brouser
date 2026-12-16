@@ -30,3 +30,20 @@ As inspected on 2026-12-16, each PR is open, draft and reported mergeable. No me
 | [#7](https://github.com/0xBokare/zero-brouser/pull/7) | See latest PR head | phase-6/extension-sdk | See release-readiness.md |
 
 Maintainer reviews #4 then merges with history-preserving strategy if accepted, retargets #5 to main and reruns fresh CI; repeat #6 then #7. If merge commits or conflict resolution change content, inspect the actual diff and rerun mandatory gates on each resulting revision. Do not squash/rebase without reconciling the stacked dependencies, do not force-push protected branches, and do not merge based on stale CI. No authorization to merge or release is implied.
+
+## Phase 8 physical acceptance (not signed off)
+
+- [ ] Start fresh and restart on Kali Linux x64, i3-4130/8 GB/SSD; check browser-only defaults and no hidden console process.
+- [ ] Test X11 and Wayland separately; record session type, kernel, Electron version and display scaling.
+- [ ] Open, reorder and switch tabs; verify local suggestions, menu, TLS rejection, favicons and shortcuts.
+- [ ] Dock left/right, resize with mouse/keyboard, float each tool and both tools, move/minimize/restore/dock/close, maximize/fullscreen, restart persisted modes and reset layout.
+- [ ] Repeatedly copy/cut/paste/select-all between page inputs, selected text, omnibox, inspector, terminal, workflow/script inputs and dataset preview; verify actual values using only synthetic markers.
+- [ ] Review a bounded focus/hover/scroll session, verify remaining actions/expiry, revoke, change document/frame/tab, cancel and confirm independent sensitive actions still prompt.
+- [ ] Compare idle/browser-only/docked/floating/closed-tool memory and CPU with Phase 7 on the same machine; record only sanitized observations.
+- [ ] Verify package inventory/checksum, sandboxed launch and shutdown; approve PR #8 separately after its mandatory CI is green.
+
+PR #8 is stacked on PR #7; neither is authorized to merge or release.
+
+### Phase 8 candidate for physical retest
+
+Use the verified implementation `22aa2942f7137e26ff865efd30519f9e12530e38` [candidate ZIP](https://github.com/0xBokare/zero-brouser/actions/runs/49746326512/artifacts/16974462594). Both CI runs passed all automated gates and retrieved artifact verification. The full Phase 8 report records the artifact checksum and native diagnostics. Physical acceptance remains unsigned; do not mark any device-specific checkbox passed from hosted CI alone.

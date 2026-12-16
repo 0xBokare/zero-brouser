@@ -82,3 +82,7 @@ extension list; extension info <id>; extension install [bundled-id] (without ID 
 
 ## Contextual help and completion (Phase 7.5)
 The prompt shows the active tab ID and private state. Tab completion uses registry commands and current element/frame/tab references, or explicitly requests workflow/extension IDs for the supported catalog commands. Results are ignored when input, terminal instance, tab, or document changes. Approval tokens and sensitive history are never completed. Command history remains allowlisted and in-memory, with private history disabled; switching tabs discards the old terminal session. Help workspace provides searchable registry-derived syntax/argument ranges/capabilities and Insert (not Run). `demo open` opens only the built-in loopback practice page. Ctrl+R reloads, Alt+Left/Right navigate, Ctrl+Plus/Minus/0 adjust the saved default zoom outside the terminal; Ctrl+C in terminal retains cancellation.
+
+## Phase 8 console
+
+Fresh profiles hide the console. Ctrl+backtick toggles it; native float/dock, close and enlarge controls are in its header. F6 or Escape leaves the terminal when the address field is available. Ctrl+Shift+C/V/A operate on selection and clipboard; Ctrl+C stops active work. History transfer is bounded (100 allowlisted entries) to the same active non-private document, and raw scrollback is discarded on remount. `dom tree [limit]` returns a tag-only bounded same-origin structure (default 300, maximum 500); `automation revoke` revokes the active interaction session. See [clipboard behavior](clipboard-behavior.md).
