@@ -108,3 +108,7 @@ Corrected async clipboard handling, fixed viewport reflow during commands, prese
 - Native reviewed download manager with async staging, progress, cancellation, explicit link saves, no overwrite and private memory-only records.
 - Limited notification decisions, site information and exact-origin supported storage reset; opt-in clean root-only session restore.
 - Native browser keyboard/menu actions, audio indicator/mute, HTTP/HTTPS/download/upload/media/PDF fixture and multi-process session tests. Scope/verification limitations in docs. No version change.
+
+## Phase 10.2 — draft, version 0.0.1
+
+Initial revision-bound capability and release-gate audit; default-denial permission regression coverage including native test-only fake devices; actual AppImage payload file inventory and runtime digest binding; preliminary legal, accessibility, security and physical acceptance documents. New qualification pending; no production device grant, release or version change.

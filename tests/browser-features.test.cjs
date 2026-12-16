@@ -28,3 +28,17 @@ test('session restoration conservatively rejects sensitive and unsupported URLs'
 test('session snapshot is opt-in, bounded, consumed once, corrupt or oversized records fail closed',t=>{const root=temp(t),s=createSessionStore(root),file=path.join(root,'zero-browser-session.json'),tabs=[{id:1,url:'https://example.com/'}];assert.equal(s.save(false,tabs,1),false);assert(!fs.existsSync(file));assert.equal(s.save(true,tabs,1),true);assert.deepEqual(s.consume(true),{version:1,tabs:['https://example.com/'],active:0});assert.equal(s.consume(true),null);fs.writeFileSync(file,'{bad');assert.equal(s.consume(true),null);fs.writeFileSync(file,'x'.repeat(32769));assert.equal(s.consume(true),null);fs.writeFileSync(file,JSON.stringify({version:1,tabs:['https://example.com/?secret=x'],active:0}));assert.equal(s.consume(true),null);s.save(true,tabs,1);assert.equal(s.consume(false),null);assert(!fs.existsSync(file));});
 
 test('repeat transfers release DownloadItem listeners and cap completed records',async t=>{const f=downloadFixture(t);for(let i=0;i<45;i++){f.advance();const dest=path.join(f.root,'batch-'+i+'.txt');f.destination(dest);const item=f.item();assert.equal(await f.start(item),false);fs.writeFileSync(item.path,'fixture');item.bytes=7;item.emit('done',null,'completed');await waitDone(f.manager,f.tab);assert.equal(item.listenerCount('updated'),0);assert.equal(item.listenerCount('done'),0);assert.equal(fs.readFileSync(dest,'utf8'),'fixture');fs.unlinkSync(dest);}assert.equal(f.manager.list(f.tab).length,40);f.manager.act(f.tab,{action:'clear'});assert.equal(f.manager.list(f.tab).length,0);await f.manager.shutdown();});
+
+test('device, display and privileged permission requests remain denied in both session paths even after notification approval',async()=>{
+ for(const privateTab of [false,true]){
+  const f=permissionFixture();f.tab.private=privateTab;
+  const q=f.request();f.answer(1);assert.equal(await q,true);
+  for(const [permission,mediaTypes] of [['media',['video']],['media',['audio']],['media',['audio','video']],['media',[]],['media',['unknown']],['display-capture',['video']],['geolocation',[]],['clipboard-read',[]],['usb',[]],['serial',[]],['bluetooth',[]],['unknown',[]]]){
+   const details={...f.d,mediaTypes};
+   assert.equal(await f.request(permission,details),false,permission+' request');
+   for(const mediaType of ['audio','video','unknown'])assert.equal(f.p.check(f.c,permission,'https://example.com',{...details,mediaType}),false,permission+' check');
+  }
+  assert.equal(f.p.check(f.c,'notifications','https://example.com',f.d),true);f.p.revoke(f.tab);
+  assert.equal(f.p.check(f.c,'notifications','https://example.com',f.d),false);
+ }
+});

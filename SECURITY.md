@@ -38,3 +38,7 @@ See [internal threat-model review](docs/security-review-phase-10.md). Find/link 
 
 ## Phase 10.1
 New ordinary browser features are not automation capabilities. See docs/security-review-phase-10.1.md and docs/download-manager.md; no automatic file execution, unrestricted filesystem/clipboard/guest scripts, broad device permissions or certificate bypass. Report security issues privately under existing disclosure process; never attach actual personal files, cookie values, credentials or profiles. Native and independent qualification remain required.
+
+## Phase 10.2
+
+See [initial internal assessment](docs/security-review-phase-10.2.md), [independent review scope](docs/independent-security-review.md) and [device policy](docs/media-permissions.md). Device and location grants remain disabled until exact native capture/watch lifecycle and trusted indicators qualify. No independent certification or release approval.

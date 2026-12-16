@@ -41,3 +41,7 @@ Floating tool windows increase trusted renderer surface, but use the same sandbo
 
 ## Phase 10.1 browser surfaces
 See security-review-phase-10.1.md for reviewed download admission/staging/publication, upload chooser, exact scope notifications, origin storage, session restoration and media/PDF boundaries. No automatic execution, arbitrary download/upload IPC, background permission or credential bridge. No claims of malware scanning or independent certification. Native security and physical compatibility are distinct.
+
+## Phase 10.2 additional threats
+
+Device grant is not an active capture indicator or stream termination. Deny media/location until exact foreground main-frame origin/session/document, actual native activity and stream/watch stop semantics qualify. Provider transmission and credentials require review. Printing must bind trusted confirmation to actual active document, never silently print or expose native queue IPC. Supply-chain file inventory must bind to exact AppImage digest, not infer component licenses; attestation privileges isolated from untrusted PRs. Independent review and physical acceptance still required.

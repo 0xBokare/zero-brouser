@@ -63,3 +63,7 @@ Follow [physical testing](physical-testing.md), [browser compatibility](browser-
 
 ## Phase 10.1
 Use updated physical-testing.md report template. Native download/upload, permission, session, media/PDF, browser shortcuts, viewport, sandboxed FUSE, device performance and profile upgrade/rollback are separate physical gates. CI is not hardware sign-off. Phase 10.2 integration/independent review and legal decisions remain authorized-only.
+
+## Phase 10.2
+
+Use physical-acceptance-phase-10.2.md to record actual revision-bound Kali, FUSE, device, printer, display/accessibility, profile and performance results. No hardware result prefilled. Independent review, name/legal, supply chain, integration and explicit publication authorization remain separate gates.

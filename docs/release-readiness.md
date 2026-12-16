@@ -33,3 +33,7 @@ Approved Phase 9 baseline 0424c6e19955eca0228eb6326bc4ea538759ca6d: 147/147 test
 
 ## Final Phase 10 baseline and Phase 10.1
 Verified 7cbbf06c6bfefd5a7ba23461e48324671612bfb2; 153 tests, 12 native stages, 300 cycles, audit zero, profile/TLS/sandbox/SBOM/retrieved checksum. Push 49777244312, PR 49777257023, stability 49777244278; complete candidate artifact 16987793156, AppImage SHA256 48eacf4362eff16c68c4a200cefabd9f54bb520a877c1070121a8c068a2b2ab1. Earlier pending statements are historical. Phase 10.1 current-head native qualification separate; do not publish failed or in-progress builds. Phase 10.2 physical acceptance, legal and independent security review, native inventory, provenance/signing and sequential authorized integration are release gates.
+
+## Current final-acceptance baseline
+
+Phase 10.1 de290296eee5befaaebc5a288ef469f46144309d exact push 49799309914 and PR 49799322033 passed; extended 49799309911 passed four PDF probes. 163 tests, 27 native stages, four restart checks, 12 repeated downloads, profile/sandbox/package/SPDX/retrieval. Candidate 16999023056, prior SHA256 f434968e83819f2c76c3974d528c99c29c4e2c70c2708bc5ae5c74876ffdf1a5. Stability 300/300 at b41966cd (not new changes). Phase 10.2 draft is partial; no new qualified artifact, hardware evidence, independent reviews or release authorization at source-writing time. See phase-10.2.md and audit for current gates.

@@ -1,0 +1,7 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
+const {scanExtracted}=require('../scripts/native-inventory.cjs');
+test('native inventory hashes real extracted bytes, categorizes files and does not traverse links',async t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'owl-native-test-'));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));fs.mkdirSync(path.join(root,'resources'));fs.writeFileSync(path.join(root,'resources/app.asar'),'synthetic archive');fs.writeFileSync(path.join(root,'libexample.so'),'library');fs.writeFileSync(path.join(root,'LICENSE'),'notice');fs.symlinkSync('/etc',path.join(root,'escape'));
+ const a=await scanExtracted(root);assert.deepEqual(a.files.map(f=>f.path),['LICENSE','escape','libexample.so','resources/app.asar']);assert.equal(a.files[0].kind,'license-notice');assert.deepEqual(a.files[1],{path:'escape',type:'symlink',target:'/etc'});assert.equal(a.files[2].kind,'native-library');assert.equal(a.files[3].kind,'application-archive');assert.equal(a.files[3].sha256,crypto.createHash('sha256').update('synthetic archive').digest('hex'));assert.equal(a.totalBytes,Buffer.byteLength('synthetic archive'+'library'+'notice'));fs.writeFileSync(path.join(root,'libexample.so'),'modified');const b=await scanExtracted(root);assert.notEqual(b.files[2].sha256,a.files[2].sha256);
+});

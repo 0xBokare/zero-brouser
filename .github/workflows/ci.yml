@@ -62,7 +62,10 @@ jobs:
           test -f "$source"
           opts=(-o "Dir::Etc::sourcelist=$source" -o "Dir::Etc::sourceparts=-" -o "Acquire::Retries=3")
           sudo apt-get "${opts[@]}" update
-          sudo apt-get "${opts[@]}" install -y openbox wmctrl xdotool squashfs-tools scrot libnss3-tools openssl python3-jsonschema ffmpeg python3-gi gir1.2-gtk-3.0
+          sudo apt-get "${opts[@]}" install -y openbox wmctrl xdotool squashfs-tools binutils scrot libnss3-tools openssl python3-jsonschema ffmpeg python3-gi gir1.2-gtk-3.0 cups cups-client printer-driver-cups-pdf poppler-utils
+      - name: Configure an isolated virtual PDF printer for native print qualification
+        run: |
+          bash tests/configure-virtual-printer.sh
       - name: Run desktop test with a focused X11 window
         id: desktop
         run: |
@@ -210,8 +213,13 @@ jobs:
         with:
           name: internal-release-candidate
           path: retrieved-candidate
+      - name: Prepare read-only native inventory tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y squashfs-tools binutils python3-jsonschema
       - name: Verify retrieved artifact bytes and build revision
         run: |
-          node scripts/release-inventory.cjs verify retrieved-candidate
+          node scripts/release-inventory.cjs verify-native retrieved-candidate
+          /usr/bin/python3 -c 'import json,jsonschema; jsonschema.validate(json.load(open("retrieved-candidate/sbom.spdx.json")),json.load(open("scripts/schemas/spdx-2.3.json")))'
           (cd retrieved-candidate && sha256sum -c SHA256SUMS)
           node -e 'const m=require("./retrieved-candidate/release-manifest.json");const actual=require("child_process").execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim();if(m.sourceRevision!==actual)throw Error("Retrieved artifact source mismatch");console.log("RETRIEVED_ARTIFACT_VERIFIED "+m.artifacts[0].sha256)'

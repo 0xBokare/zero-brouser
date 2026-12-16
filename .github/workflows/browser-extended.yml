@@ -1,10 +1,15 @@
 name: Extended browser compatibility (synthetic and public)
 on:
   push:
-    branches: [phase-10.1/essential-browser-features]
+    branches: [phase-10.1/essential-browser-features, phase-10.2/final-acceptance-integration]
     paths:
       - tests/browser-extended.cjs
       - tests/pdf-controls.cjs
+      - tests/media-api-probe.cjs
+      - tests/geolocation-api-probe.cjs
+      - tests/print-output-probe.cjs
+      - tests/accessibility-probe.cjs
+      - src/main/browser/printing.cjs
       - src/main.cjs
       - .github/workflows/browser-extended.yml
   workflow_dispatch:
@@ -30,7 +35,7 @@ jobs:
           source=/etc/apt/sources.list.d/ubuntu.sources
           opts=(-o "Dir::Etc::sourcelist=$source" -o "Dir::Etc::sourceparts=-" -o "Acquire::Retries=3")
           sudo apt-get "${opts[@]}" update
-          sudo apt-get "${opts[@]}" install -y openbox wmctrl xdotool scrot
+          sudo apt-get "${opts[@]}" install -y openbox wmctrl xdotool scrot poppler-utils
       - name: Measure actual 1, 5 and 10 browser tabs
         run: |
           export ZERO_EXTENDED_PROFILE=$(mktemp -d /tmp/owl-extended-fixture-XXXXXX)
@@ -48,6 +53,18 @@ jobs:
           export ZERO_EXTENDED_PROFILE=$(mktemp -d /tmp/owl-extended-fixture-XXXXXX)
           trap 'rm -rf "$ZERO_EXTENDED_PROFILE"' EXIT
           xvfb-run -a -s '-screen 0 1920x1080x24' bash -e -c 'openbox >/tmp/owl-pdf-wm.log 2>&1 & for i in $(seq 1 50); do wmctrl -m >/dev/null 2>&1 && break; sleep .1; done; wmctrl -m; timeout --signal=TERM --kill-after=5s 105s ./node_modules/.bin/electron tests/pdf-controls.cjs'
+      - name: Isolated synthetic device API and revocation probe
+        if: ${{ !cancelled() }}
+        run: xvfb-run -a -s '-screen 0 1280x720x24' timeout --signal=TERM --kill-after=5s 70s ./node_modules/.bin/electron tests/media-api-probe.cjs
+      - name: Isolated synthetic location and watch lifecycle probe
+        if: ${{ !cancelled() }}
+        run: xvfb-run -a timeout --signal=TERM --kill-after=5s 65s ./node_modules/.bin/electron tests/geolocation-api-probe.cjs
+      - name: Native generated PDF output probe
+        if: ${{ !cancelled() }}
+        run: xvfb-run -a timeout --signal=TERM --kill-after=5s 70s ./node_modules/.bin/electron tests/print-output-probe.cjs
+      - name: Browser chrome accessibility probe
+        if: ${{ !cancelled() }}
+        run: xvfb-run -a -s '-screen 0 1920x1080x24' bash -e -c 'openbox >/tmp/owl-ax-wm.log 2>&1 & for i in $(seq 1 50); do wmctrl -m >/dev/null 2>&1 && break; sleep .1; done; wmctrl -m; timeout --signal=TERM --kill-after=5s 100s ./node_modules/.bin/electron tests/accessibility-probe.cjs'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

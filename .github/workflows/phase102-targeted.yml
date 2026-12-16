@@ -1,0 +1,104 @@
+name: Phase 10.2 targeted acceptance
+on:
+  push:
+    branches: [phase-10.2/final-acceptance-integration]
+    paths:
+      - tests/browser-native.cjs
+      - tests/configure-virtual-printer.sh
+      - src/main/browser/printing.cjs
+      - scripts/native-inventory.cjs
+      - scripts/release-inventory.cjs
+      - scripts/package-linux.cjs
+      - .github/workflows/phase102-targeted.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  printer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: node scripts/verify-lock.cjs && npm ci && npm run renderer:build
+      - name: Install sandbox and isolated virtual printer
+        run: |
+          node node_modules/electron/install.js
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+          source=/etc/apt/sources.list.d/ubuntu.sources
+          opts=(-o "Dir::Etc::sourcelist=$source" -o "Dir::Etc::sourceparts=-" -o "Acquire::Retries=3")
+          sudo apt-get "${opts[@]}" update
+          sudo apt-get "${opts[@]}" install -y openbox wmctrl xdotool scrot ffmpeg cups cups-client printer-driver-cups-pdf poppler-utils
+          bash tests/configure-virtual-printer.sh
+      - name: Verify native cancellation and virtual document output
+        run: xvfb-run -a -s '-screen 0 1920x1080x24' bash -e -c 'openbox >/tmp/owl-printer-wm.log 2>&1 & for i in $(seq 1 50); do wmctrl -m >/dev/null 2>&1 && break; sleep .1; done; wmctrl -m; timeout --signal=TERM --kill-after=5s 100s ./node_modules/.bin/electron tests/browser-native.cjs --print-only'
+      - name: Preserve synthetic queue evidence
+        if: always()
+        run: |
+          mkdir -p test-diagnostics
+          lpstat -W all -o OwlFixture > test-diagnostics/cups-jobs.txt || true
+          for file in /var/log/cups/error_log /var/log/cups/cups-pdf_log; do
+            if sudo test -f "$file"; then sudo cat "$file" > "test-diagnostics/$(basename "$file")"; fi
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: targeted-printer-diagnostics
+          path: test-diagnostics/
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: node scripts/verify-lock.cjs && npm ci
+      - run: |
+          source=/etc/apt/sources.list.d/ubuntu.sources
+          opts=(-o "Dir::Etc::sourcelist=$source" -o "Dir::Etc::sourceparts=-" -o "Acquire::Retries=3")
+          sudo apt-get "${opts[@]}" update
+          sudo apt-get "${opts[@]}" install -y squashfs-tools binutils python3-jsonschema
+      - run: |
+          node node_modules/electron/install.js
+          mkdir -p test-diagnostics
+          npm audit --json > test-diagnostics/npm-audit.json || test "$?" -eq 1
+          node -e 'if(!require("./test-diagnostics/npm-audit.json").metadata)process.exit(1)'
+          npm run package:linux
+          image=$(find dist -maxdepth 1 -name '*.AppImage' -print -quit)
+          test -n "$image"
+          node scripts/release-inventory.cjs generate "$image" targeted-candidate
+          /usr/bin/python3 -c 'import json,jsonschema; jsonschema.validate(json.load(open("targeted-candidate/sbom.spdx.json")),json.load(open("scripts/schemas/spdx-2.3.json")))'
+          node scripts/release-inventory.cjs verify-native targeted-candidate
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: targeted-inventory-candidate
+          path: targeted-candidate/
+          if-no-files-found: error
+  retrieve-inventory:
+    needs: inventory
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: targeted-inventory-candidate
+          path: retrieved-candidate
+      - run: |
+          source=/etc/apt/sources.list.d/ubuntu.sources
+          opts=(-o "Dir::Etc::sourcelist=$source" -o "Dir::Etc::sourceparts=-" -o "Acquire::Retries=3")
+          sudo apt-get "${opts[@]}" update
+          sudo apt-get "${opts[@]}" install -y squashfs-tools binutils python3-jsonschema
+          node scripts/release-inventory.cjs verify-native retrieved-candidate
+          /usr/bin/python3 -c 'import json,jsonschema; jsonschema.validate(json.load(open("retrieved-candidate/sbom.spdx.json")),json.load(open("scripts/schemas/spdx-2.3.json")))'
+          node -e 'const m=require("./retrieved-candidate/release-manifest.json");if(m.sourceRevision!==process.env.GITHUB_SHA)process.exit(1);console.log("TARGETED_RETRIEVED "+m.artifacts[0].sha256)'

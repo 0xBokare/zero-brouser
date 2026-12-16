@@ -55,3 +55,7 @@ Future only: extension development tools, additional declarative automation, dat
 
 ## Updated Phase 10 sequence
 Phase 10 automated qualification complete at 7cbbf06; Phase 10.1 essential browser functionality (downloads, native uploads, scoped permissions, site information, restoration, PDF/media qualification, menus/shortcuts). Phase 10.2 physical Kali/FUSE/Wayland, real sites, accessibility, maintainer fixes, independent security, name/legal, native inventory and approved provenance/signing, sequential authorized PR integration and approved in-place rename. Phase 11 public Linux 0.1.0-alpha.1 only after explicit release approval. Phase 12 isolated executable runtime research, no unrestricted code. Phase 13 SDK ecosystem, Phase 14 advanced developer/security tools, Phase 15 Windows/macOS qualification.
+
+## Final acceptance boundary
+
+Phase 10.1 automated scope qualified at de290296eee5befaaebc5a288ef469f46144309d. Phase 10.2 final acceptance in progress (media/location, print, security, accessibility, legal/inventory/provenance, physical acceptance and authorized stacked integration). Phase 11 public Linux alpha 0.1.0-alpha.1 requires mandatory gates and explicit authorization. Freeze unrelated features; subsequent Phase 12 isolated executable scripting, 13 extension ecosystem, 14 advanced tools, 15 cross-platform.
