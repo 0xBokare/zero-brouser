@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security reporting guidance
+    url: https://github.com/0xBokare/zero-brouser/blob/phase-10.4/professional-documentation/SECURITY.md
+    about: Do not disclose vulnerability details in public issues.

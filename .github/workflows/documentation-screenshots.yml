@@ -1,0 +1,73 @@
+name: Documentation screenshot review
+on:
+  push:
+    branches: [phase-10.4/professional-documentation]
+    paths: [.github/workflows/documentation-screenshots.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  retrieve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Verify exact source and successful run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REPOSITORY" = '0xBokare/zero-brouser'
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/49966126940 > /tmp/verified-run.json
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17077230470 > /tmp/verified-artifact.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open('/tmp/verified-run.json')); a=json.load(open('/tmp/verified-artifact.json'))
+          assert r['head_sha']=='f68ac8bc91ccbbd38c760f28abd06f7789fcc7c9' and r['conclusion']=='success'
+          assert a['name']=='stabilization-diagnostics' and a['workflow_run']['id']==r['id'] and not a['expired']
+          PY
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: 0xBokare/zero-brouser
+          run-id: 49966126940
+          name: stabilization-diagnostics
+          path: /tmp/verified-diagnostics
+      - name: Select only synthetic fixture images for review
+        run: |
+          /usr/bin/python3 -c 'import PIL' || (sudo apt-get update -qq && sudo apt-get install -y python3-pil)
+          mkdir -p /tmp/review
+          /usr/bin/python3 - <<'PY'
+          import base64,hashlib,pathlib
+          from PIL import Image
+          root=pathlib.Path('/tmp/verified-diagnostics')
+          names={
+            'browser-overview':'zero-phase8-browser-only.png',
+            'terminal-workspace':'0xowl-phase9-terminal-docked.png',
+            'element-inspector':'zero-phase8-dom.png',
+            'network-monitor':'zero-phase5-network.png',
+            'security-workspace':'zero-phase5-security.png',
+            'workflows':'zero-phase4-workflows.png',
+            'extensions':'zero-phase6-extension-manager.png',
+            'datasets':'zero-phase7-dataset-workspace.png',
+          }
+          for name,original in names.items():
+            matches=list(root.rglob(original))
+            if len(matches)!=1:
+              print('DOC_SCREENSHOT_MISSING '+name); continue
+            source=matches[0]
+            with Image.open(source) as im:
+              assert im.format=='PNG' and im.width>=640 and im.height>=400 and im.width<=4096 and im.height<=2160
+              image=im.convert('RGB'); image.thumbnail((1600,1000))
+              out=pathlib.Path('/tmp/review')/(name+'.webp')
+              image.save(out,'WEBP',quality=88,method=6)
+            data=out.read_bytes()
+            assert len(data)<500000
+            b64=base64.b64encode(data).decode()
+            print('DOC_SCREENSHOT_META '+name+' '+str(image.width)+' '+str(image.height)+' '+str(len(data))+' '+hashlib.sha256(data).hexdigest())
+            for i in range(0,len(b64),3072):
+              print('DOC_SCREENSHOT_CHUNK '+name+' '+str(i//3072)+' '+b64[i:i+3072])
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: review-only-synthetic-screenshots
+          path: /tmp/review/
+          if-no-files-found: error

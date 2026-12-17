@@ -1,0 +1,27 @@
+name: Feature or documentation proposal
+description: Describe a scoped improvement without assuming implementation
+title: "[Proposal]: "
+body:
+  - type: markdown
+    attributes:
+      value: "The first-alpha feature scope is frozen. New capabilities may be deferred. No secrets or real profile data."
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and affected workflow
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change and alternatives
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Security, privacy, compatibility and acceptance impact
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Relevant source or documentation references

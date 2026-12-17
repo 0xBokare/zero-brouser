@@ -1,6 +1,5 @@
 # Scripting API status
 
-Arbitrary JavaScript is disabled. No zero.browser, zero.page or other executable namespace is available. The proposed names remain future design work, not callable APIs. Script commands are not registered. Use the v1 [declarative API](automation-api.md) and [examples](../examples/workflows/README.md) instead.
+**Executable JavaScript is explicitly deferred.** Current draft commands are registered: script list, script validate <id>, script status and script stop; script prepare and script run reject execution. No executable zero.browser, zero.page or other namespace is exposed. The host-call validator describes future plans, not a callable scripting runtime. [Current reference](reference/scripting-status.md) · [Declarative workflows](automation-api.md) · [Isolation ADR](adr-0001-script-runtime.md).
 
-## Phase 4.1 draft mode
-script list, script validate <id> and script status work. script prepare <id> / script run <id> return UNAVAILABLE; script stop reports no runtime. Proposed host-call v1 validator recognizes zero.browser.open, zero.page.scan, zero.page.waitVisible, zero.page.fill, zero.page.click, zero.page.waitForText, zero.data.extract. These are validated plans, not executable namespaces. Console and other namespaces are future work. See ADR 0001 and examples/scripts/registration-draft.json.
+The original phase-specific API status (including its historical unregistered-command statement) is preserved at [the verified Phase 10.3 source](https://github.com/0xBokare/zero-brouser/blob/f68ac8bc91ccbbd38c760f28abd06f7789fcc7c9/docs/scripting-api.md).

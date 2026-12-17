@@ -1,0 +1,3 @@
+# Privacy and data retention
+
+See [user privacy guide](../user-guide/privacy.md) for normal/private behavior and [detailed retention record](../privacy-and-data-retention.md) for storage by feature. Trusted settings/library/workflow/extension and script draft files are local plaintext. Normal history strips query/fragment but can retain sensitive paths/titles. Session restoration opt-in stores eligible roots only. Network capture is bounded memory-only, private denied; no HAR/body/raw credential collection. Private exports/downloads/printed documents remain on disk. A profile backup contains sensitive browser data; never attach it to issues. [Security model](threat-model.md).

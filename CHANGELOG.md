@@ -1,5 +1,30 @@
 # Changelog
 
+All entries describe unreleased development; no public version has been published. Application version remains 0.0.1.
+
+## Unreleased
+
+### Added
+
+- Reviewed notification-only website permissions and explicit hardware/display denial.
+- Native print confirmation, PDF save, virtual CUPS qualification, native inventory and source-pinned notices.
+- Professional documentation index, user/developer/reference/security/release guides, source map and diagrams (Phase 10.4).
+
+### Changed
+
+- Electron 45.8.0 / Chromium 156.0.8078.149 / embedded Node 24.24.0 security update.
+- Corrected terminal prefill control validation, keyboard tab focus/reduced-motion and native clipboard focus scope.
+- Maintainer-approved first-alpha camera/microphone/geolocation deferrals; production remains denied.
+- Existing approved branding, version, profile, workflow and extension formats unchanged.
+
+### Verification
+
+Exact Phase 10.3 source f68ac8bc91ccbbd38c760f28abd06f7789fcc7c9: 174/174 tests, push and PR CI, 300-cycle stability, native package retrieval. [Evidence](docs/release/current-candidate.md). Phase 10.4 documentation checks have their own revision.
+
+## Historical unreleased records
+
+The preceding development history is preserved below, including original pending/failure statements. It is not a current status report.
+
 ## Unreleased — Phase 2 candidate
 - Non-reused scoped references and ambiguity candidates.
 - Registry, structured responses, cooperative cancellation, isolated inspection and native input subset.

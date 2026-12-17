@@ -1,11 +1,25 @@
-## Change and rationale
+## Summary and motivation
+
+## Changes and scope
+
+## Verification
+
+- Exact source revision:
+- Automated/native test results:
+- CI or artifact links:
+- Documentation validation:
 
 ## Security and privacy impact
 
-## Validation
-- [ ] npm ci / typecheck / lint / unit tests
-- [ ] Native regression where applicable
-- [ ] Packaging and sandbox verification where applicable
-- [ ] Actual CI links and limitations recorded
+## Compatibility and migration impact
 
-No secrets, generated profile or unapproved release artifacts. No sandbox/certificate bypass or unrestricted executable scripting.
+## Documentation and screenshots
+
+Use genuine sanitized fixture screenshots where relevant.
+
+## Known limitations and remaining gates
+
+- [ ] No secrets, private profiles or generated artifacts committed.
+- [ ] Sandbox, permission and trust boundaries preserved.
+- [ ] Historical results and version preserved unless explicitly authorized.
+- [ ] Required review and CI remain mandatory; no unauthorized merge or publication.

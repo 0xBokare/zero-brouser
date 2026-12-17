@@ -1,9 +1,20 @@
 # Troubleshooting
 
-If a reference is stale, scan again. For ambiguous names use candidate ID. If an element is obscured, manually reposition the page. Stop requests abort at safe checkpoints; already dispatched operations cannot be undone. If CDP detaches, rescan. If CI packaging fails, inspect logs rather than disabling sandbox or certificate validation.
+Use the exact [verified candidate](release/current-candidate.md) or an explicitly reviewed source revision. Do not disable the sandbox or certificate validation to work around problems.
 
-On CI, the pinned Electron 45.7.0 binary is installed before tests. Prepare the official Electron binary and Linux sandbox helper before launch; the CI runner sets required ownership and mode on the helper, not on the browser itself. Never run the browser as root or use --no-sandbox. On a personal machine follow distribution-specific sandbox setup guidance.
+| Symptom | Safe action |
+|---|---|
+| Launch fails / sandbox initialization | Use ordinary non-root session and supported distro sandbox configuration; inspect exact error; see [Linux sandbox](linux-sandbox.md) |
+| Native FUSE failure | Verify digest and follow [installation/extracted launch](getting-started/installation.md); record OS/session and error |
+| Profile lock | Close existing instance; use a fresh disposable profile, never delete another process's lock while it runs |
+| Stale/ambiguous reference | Rescan active supported frame, inspect actual candidate reference, review target |
+| Busy/cancel pending | Stop, wait for drain; use reviewed tab recover only when necessary |
+| Clipboard denied | Focus exact native tool and renderer; retry explicit action only after focus is restored |
+| Missing print queue / PDF | Configure printer or choose reviewed Save page as PDF; no overwrite; CUPS Unicode limitations remain |
+| Device/location request denied | Expected first-alpha restriction; no production override |
+| Failed download | Review native Save As, exact document and destination; use eligible explicit Save Link As; never bypass unsafe path checks |
+| CI native input failure | Inspect exact diagnostics and logs; do not replace trusted input with synthetic clicks or relax assertions |
 
-If the Submit regression fails, inspect test-diagnostics/submit.json and page.png. Historical runs showed no pointer events despite a correct DOM hit test. Run 49518072925 verified trusted click delivery after switching to compositor mouse taps and explicit CDP mouse pairs. Do not replace native input with synthetic clicks or disable sandboxing.
+Current runtime is Electron 45.8.0. Native CI uses the actual pinned binary, an isolated sandboxed graphical environment and native input tools. Physical Kali/FUSE/Wayland remain unqualified. Historical pointer-routing investigation and old runtime setup remain in [prior troubleshooting record](https://github.com/0xBokare/zero-brouser/blob/f68ac8bc91ccbbd38c760f28abd06f7789fcc7c9/docs/troubleshooting.md).
 
-If AppImage launch fails due to FUSE or sandbox initialization, use a distribution-supported environment or source build. Do not disable the sandbox. The packaging step uses squashfs-tools and replaces the upstream automatic sandbox fallback; its extracted launch passed in CI, not every mounted-FUSE environment.
+[Report a bug](https://github.com/0xBokare/zero-brouser/issues) with version, exact SHA/digest, OS, steps, sanitized evidence. See [security policy](../SECURITY.md) for private vulnerability reporting.

@@ -1,0 +1,7 @@
+# Declarative extension development
+
+Extensions are reviewed local JSON packages, not executable Chromium extensions. [Manifest](../../src/core/extensions/manifest.cjs) validates v1/v2 compatibility, exact permissions and bounded passive operations (64 KiB, 12 operations, 30-second deadline). [Catalog](../../src/core/extensions/catalog.cjs) contains six bundled packages with reserved zero.* IDs. [Store](../../src/main/extensions/store.cjs) validates reviewed installation/update, compatibility and quarantine; [manager](../../src/main/extensions/manager.cjs) registers commands. [Execution](../../src/core/extensions/execution.cjs) maps operations to shared interpreter/executor, verifies scope and dataset ownership.
+
+Start from [bundled table exporter](../../src/core/extensions/bundled/table-exporter.json). Use a non-reserved ID and the exact supported schema; review manifest and requested capabilities before choosing a local JSON file through Extension Manager. Install and enable are separate; prepare and run require one-use execution review. No marketplace, publisher trust, archive/resource or executable plugin runtime. Author metadata is not authenticated identity. Export is explicitly scoped and requires data.export permission.
+
+[SDK operations](../extension-sdk.md) · [Manifest reference](../reference/extension-manifest.md) · [Permission model](../extension-permissions.md) · [Security](../extension-security.md).

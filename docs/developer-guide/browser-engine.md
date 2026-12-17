@@ -1,0 +1,7 @@
+# Browser engine
+
+[Main controller](../../src/main.cjs) owns the tab Map, active ID, non-reused numeric IDs, bounds and lifecycle. It creates up to 24 WebContentsView targets with sandbox, context isolation, web security and no Node/preload. Normal targets share persist:zero; private ones use unique zero-private-ID partitions. [Session security](../../src/main/sessions/security.cjs) installs deny-by-default handlers before creating views, explicit device/screen-capture denial and scoped download/notification policy.
+
+On selection the old view detaches, relevant permissions and challenges are revoked and unsupported ongoing work is canceled. Navigation invalidates reference/dataset/frame state; recovery requires exact one-use confirmation and proven old-target disposal. Native layout windows are locally trusted by exact roles; [layout](../../src/main/browser/layout.cjs) persists bounded geometry and destroys children on teardown. [Viewport](../../src/main/browser/viewport.cjs) clamps measured geometry. Browser menu/find/editing modules implement native scoped actions. Favicon fetch is bounded; no unrestricted external protocol or popup privileges.
+
+Failures are controlled: busy close rejects, stale references fail, failed private destruction/purge blocks rather than touching persistent data. Tests: [desktop](../../tests/desktop.cjs), [native layout](../../tests/phase8-desktop.cjs), [browser suite](../../tests/browser-native.cjs), [session probe](../../tests/browser-session-probe.cjs). [Tab/private lifecycle](diagrams.md).

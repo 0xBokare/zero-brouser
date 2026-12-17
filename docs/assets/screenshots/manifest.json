@@ -1,0 +1,81 @@
+{
+  "sourceRevision": "f68ac8bc91ccbbd38c760f28abd06f7789fcc7c9",
+  "sourceRun": 49966126940,
+  "sourceArtifact": 17077230470,
+  "reviewRun": 49969305176,
+  "environment": "Ubuntu 24.04 hosted X11 synthetic fixtures",
+  "images": [
+    {
+      "path": "browser-overview.webp",
+      "original": "zero-phase8-browser-only.png",
+      "dimensions": "1600×900",
+      "bytes": 23116,
+      "sha256": "5c5d124374c605e3fd0f1d681b5a967524b44c80057c09b9af1e84ef3362d73a",
+      "alt": "Browser-only window displaying synthetic registration fixture",
+      "blob": "8992b09e2e56257345b20ba6350f51c8851e1484"
+    },
+    {
+      "path": "terminal-workspace.webp",
+      "original": "0xowl-phase9-terminal-docked.png",
+      "dimensions": "1600×900",
+      "bytes": 33564,
+      "sha256": "682f49425ff789ebd84d6d8d44ec31668a7bafd1d0619d1d2a49022f80ee6b9a",
+      "alt": "Docked 0xOwl terminal showing official prompt beneath a local page",
+      "blob": "8c40269ce0be16a57ae9d9c4616052d4c99bb55b"
+    },
+    {
+      "path": "element-inspector.webp",
+      "original": "zero-phase8-dom.png",
+      "dimensions": "1600×900",
+      "bytes": 37028,
+      "sha256": "ae39bcf6ae73452bca053634b9e8d8a23ea687baea0318dd08b1625b0d99cf87",
+      "alt": "Docked Elements and DOM panel with tag-only tree",
+      "blob": "abb777a4644b95efab227db33f5f27a5afdbe52c"
+    },
+    {
+      "path": "network-monitor.webp",
+      "original": "zero-phase5-network.png",
+      "dimensions": "1000×700",
+      "bytes": 52588,
+      "sha256": "b2557d474271435c368649432cda1a2b876a78f3ac565501bacdab8c17a38df4",
+      "alt": "Network Inspector with retained redacted metadata and terminal",
+      "blob": "f10716e295c5eae6494a5daa0383aab0e8161d75"
+    },
+    {
+      "path": "security-workspace.webp",
+      "original": "zero-phase5-security.png",
+      "dimensions": "1000×700",
+      "bytes": 48998,
+      "sha256": "0689b546826294f96251ecea2ac0541d700c9389638bd857c29b0b13bfa5eea3",
+      "alt": "Passive Security workspace with scope and observation controls",
+      "blob": "5a54471d57705b65d909966490c28af1e897e51c"
+    },
+    {
+      "path": "workflows.webp",
+      "original": "zero-phase4-workflows.png",
+      "dimensions": "1000×700",
+      "bytes": 41042,
+      "sha256": "a4c456e82feb83b6b2687f3741d72de68738b679a4029663e487a8a50b5bb593",
+      "alt": "Declarative workflow library on controlled local fixture",
+      "blob": "90a76c11b236a0c35c2adf2ebd0206f0ce115562"
+    },
+    {
+      "path": "extensions.webp",
+      "original": "zero-phase6-extension-manager.png",
+      "dimensions": "1000×700",
+      "bytes": 44430,
+      "sha256": "32605c042c8c42547c211e6abeb2b5b968772938a44fb651a4acd9784e9d6507",
+      "alt": "Local declarative extension catalog and reviewed installation controls",
+      "blob": "61f87d51d8cba30324b49377a5122c25871c6837"
+    },
+    {
+      "path": "datasets.webp",
+      "original": "zero-phase7-dataset-workspace.png",
+      "dimensions": "1000×700",
+      "bytes": 40348,
+      "sha256": "cef82f0f08dde6f1aeb46fe7f79bb8479f81aece96f94306306ce187fa22ff3e",
+      "alt": "Committed synthetic table dataset showing producer and row/column counts",
+      "blob": "b0dd2038888a5a2730cac05a8244b8539a57ea24"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Linux packaging
+
+`npm run build` generates the renderer and unpacked Linux build. `npm run package:linux` invokes [package-linux.sh](../../scripts/package-linux.sh) and [package-linux.cjs](../../scripts/package-linux.cjs). Packaging uses reviewed pinned Electron ZIP/runtime checksums, preserves approved artwork, bundled notices and sandbox enforcement. [Input lock](../../scripts/linux-build-inputs.json) identifies upstream binary sources. The package remains version 0.0.1, unsigned and not attested.
+
+CI launches unpacked and extracted AppImage sandboxed, validates exact source and runtime versions, writes SHA256SUMS, manifest, SPDX and [native inventory](../../scripts/native-inventory.cjs); [release inventory](../../scripts/release-inventory.cjs) verifies retrieved artifact bytes. A checksum does not prove independent security. Native linked-component provenance and licensing remain incomplete. Never bypass the sandbox or activate signing/attestation from a PR. [Provenance](../release/release-provenance.md) · [Current candidate](../release/current-candidate.md).
