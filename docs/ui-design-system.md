@@ -1,12 +1,32 @@
-# 0xOwl interface system
+# Phase 11 interface system — Graphite Dark
 
-Phase 8 uses a compact browser chrome, with restrained neutral surfaces, existing dark/light themes, original Zero identity and inline SVG icons. Native window decorations and native menus follow the desktop environment. The main viewport is a distinct native surface, not a CSS layer. Browser-only state has no permanent developer rail or console.
+System-native sans-serif UI, local monospace terminal fonts, compact toolbars, neutral selections, restrained borders. The Chromium page remains a separate native WebContentsView.
 
-- Tab strip: favicon or generic fallback, title, active and loading state, explicit close and new-tab controls, arrow-key switching, drag reorder.
-- Navigation: back/forward/reload-or-stop, address/search, connection information, bookmark, extensions, workspace, terminal and native menu. Buttons have accessible labels and titles.
-- Tool headers: independent close, dock/float, left/right dock and expand controls; terminal also supports a larger dock size. Tool views use dense rows, explicit actions and restrained borders.
-- Resize handles are keyboard-adjustable. Native floating windows have operating-system title bars and resize borders.
-- Local suggestions occupy shell space rather than overlapping the native page. No remote suggestion request is made.
-- Native approval dialogs show origin, action and scope. Reviewed sessions show expiry, remaining actions and revocation.
+| Token | Dark value |
+|---|---|
+| Application | #111318 |
+| Workspace | #171A20 |
+| Raised | #1E222A |
+| Hover | #242933 |
+| Selected | #292E38 |
+| Border | #303640 |
+| Primary text | #E6E8EC |
+| Secondary and muted | #9CA3AF |
+| Accent and success | #76C7A5 |
+| Focus and information | #8CB4F5 |
+| Warning | #E4B66A |
+| Error | #F08080 |
 
-The implemented design is subject to native screenshot and accessibility validation; no external browser assets, proprietary branding or complete screen-reader certification are claimed.
+The proposed muted #858D9A was lightened because contrast against selected surface was 4.07:1. Calculated minimum contrasts across five dark surfaces: primary 11.10:1, secondary 5.36:1, focus 6.46:1, accent 6.80:1, warning 7.26:1, error 5.26:1. Decorative borders are not the sole indicator of focus. These values do not certify all rendered controls or light theme.
+
+UI defaults near 13px; terminal size is configurable. Shared tokens live in src/renderer/styles/theme.css. Prefer a single panel title, contextual actions, accessible names and visible focus. No external fonts or copied assets.
+
+See [workspace layout](workspace-layout.md), [audit](phase-11-ui-audit.md), and [testing](testing.md). Phase 11 remains a draft.
+
+## Native implementation reference
+
+![Graphite developer preset](assets/screenshots/developer-layout.webp)
+
+![Native floating panels](assets/screenshots/floating-both.webp)
+
+See [verified gallery and source hashes](assets/screenshots/README.md).

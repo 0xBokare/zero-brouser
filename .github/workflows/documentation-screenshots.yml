@@ -1,7 +1,7 @@
 name: Documentation screenshot review
 on:
   push:
-    branches: [phase-10.5/final-closure]
+    branches: [phase-11/professional-ui-workspace]
     paths: [.github/workflows/documentation-screenshots.yml]
 permissions:
   contents: read
@@ -16,20 +16,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$GITHUB_REPOSITORY" = '0xBokare/zero-brouser'
-          gh api repos/$GITHUB_REPOSITORY/actions/runs/49973124543 > /tmp/verified-run.json
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17079122013 > /tmp/verified-artifact.json
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/50012643786 > /tmp/verified-run.json
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17096219769 > /tmp/verified-artifact.json
           python3 - <<'PY'
           import json
           r=json.load(open('/tmp/verified-run.json')); a=json.load(open('/tmp/verified-artifact.json'))
-          assert r['head_sha']=='0b4d804a70a60d4bd74d35e815c7bb9a1c2e3d8a' and r['conclusion']=='success'
-          assert a['name']=='targeted-printer-diagnostics' and a['workflow_run']['id']==r['id'] and not a['expired']
+          assert r['head_sha']=='7d66014f6b8af42b5fd95c98bf2f2a7ba45ae9a2' and r['conclusion']=='success'
+          assert a['name']=='stabilization-diagnostics' and a['workflow_run']['id']==r['id'] and not a['expired']
           PY
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
           repository: 0xBokare/zero-brouser
-          run-id: 49973124543
-          name: targeted-printer-diagnostics
+          run-id: 50012643786
+          name: stabilization-diagnostics
           path: /tmp/verified-diagnostics
       - name: Select only synthetic fixture images for review
         run: |
@@ -39,15 +39,15 @@ jobs:
           import base64,hashlib,pathlib
           from PIL import Image
           root=pathlib.Path('/tmp/verified-diagnostics')
-          names={'printing':'phase102-virtual-print-dialog.png'}
+          names={"browser-overview":"0xowl-phase11-layout-browser.png","terminal-workspace":"0xowl-phase11-terminal-search.png","element-inspector":"0xowl-phase11-workspace-left.png","network-monitor":"0xowl-phase11-layout-security.png","security-workspace":"0xowl-phase9-security.png","workflows":"0xowl-phase11-layout-automation.png","extensions":"0xowl-phase9-extensions.png","datasets":"0xowl-phase9-dataset-preview.png","scripts":"0xowl-phase9-scripts.png","developer-layout":"0xowl-phase11-layout-developer.png","floating-workspace":"0xowl-phase11-native-floating-workspace.png","floating-both":"0xowl-phase11-native-both-floating.png","split-groups":"0xowl-phase11-native-split-groups.png","center-group":"0xowl-phase11-center-group.png","detached-terminal":"0xowl-phase11-running-terminal-handoff.png","floating-group":"0xowl-phase11-independent-floating-group.png","new-tab":"0xowl-phase9-new-tab.png"}
           for name,original in names.items():
             matches=list(root.rglob(original))
             if len(matches)!=1:
-              print('DOC_SCREENSHOT_MISSING '+name); continue
+              raise RuntimeError('Missing or duplicate screenshot: '+name)
             source=matches[0]
             with Image.open(source) as im:
               assert im.format=='PNG' and im.width>=640 and im.height>=400 and im.width<=4096 and im.height<=2160
-              image=im.convert('RGB'); image.thumbnail((1600,1000))
+              image=im.convert('RGB'); bounds=image.getbbox(); assert bounds and bounds[2]-bounds[0]>=640 and bounds[3]-bounds[1]>=400; image=image.crop(bounds); image.thumbnail((1600,1000))
               out=pathlib.Path('/tmp/review')/(name+'.webp')
               image.save(out,'WEBP',quality=88,method=6)
             data=out.read_bytes()

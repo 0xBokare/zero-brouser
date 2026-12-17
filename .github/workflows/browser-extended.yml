@@ -1,7 +1,7 @@
 name: Extended browser compatibility (synthetic and public)
 on:
   push:
-    branches: [phase-10.1/essential-browser-features, phase-10.2/final-acceptance-integration, phase-10.3/release-freeze-integration, phase-10.5/final-closure]
+    branches: [phase-10.1/essential-browser-features, phase-10.2/final-acceptance-integration, phase-10.3/release-freeze-integration, phase-10.5/final-closure, phase-11/professional-ui-workspace]
     paths:
       - scripts/asar-inventory.cjs
       - tests/phase105-scope-probe.cjs
@@ -14,6 +14,11 @@ on:
       - tests/geolocation-api-probe.cjs
       - tests/print-output-probe.cjs
       - tests/accessibility-probe.cjs
+      - src/main/browser/layout.cjs
+      - src/main/ipc/handlers.cjs
+      - src/renderer/components/PanelGroup.tsx
+      - src/renderer/components/ResizeHandle.tsx
+      - src/renderer/styles/theme.css
       - src/main/browser/printing.cjs
       - src/main.cjs
       - .github/workflows/browser-extended.yml

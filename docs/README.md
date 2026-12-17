@@ -15,6 +15,7 @@
 | Guide | Purpose |
 |---|---|
 | [Browser interface](user-guide/browser-interface.md) | Tabs, menus, address bar and workspaces |
+| [Adaptive workspace](workspace-layout.md) | Dock, split, group, float, detach and restore panels |
 | [Terminal](user-guide/terminal.md) | Input, help, shortcuts and cancellation |
 | [Automation](user-guide/automation.md) | Discovery, targeting and approvals |
 | [Workflows](user-guide/workflows.md) | Save, validate, review, execute and record |
@@ -42,7 +43,7 @@
 
 ## Release and compatibility
 
-[Current verified candidate](release/current-candidate.md) · [Final acceptance](release/final-acceptance.md) · [Readiness](release/release-readiness.md) · [Provenance](release/release-provenance.md) · [Compatibility](release/compatibility.md) · [Native inventory](release/native-component-inventory.md) · [Known issues](release/known-issues.md) · [Runtime advisories](runtime-vulnerability-review.md).
+[Current verified candidate](release/current-candidate.md) · [Final acceptance](release/final-acceptance.md) · [Phase 11 acceptance](phase-11-acceptance.md) · [Readiness](release/release-readiness.md) · [Provenance](release/release-provenance.md) · [Compatibility](release/compatibility.md) · [Native inventory](release/native-component-inventory.md) · [Known issues](release/known-issues.md) · [Runtime advisories](runtime-vulnerability-review.md).
 
 ## Maintainer and historical records
 

@@ -23,3 +23,26 @@ Existing four-size sampled focus/AX/contrast evidence remains revision-specific.
 
 ## Phase 10.5 qualification boundary
 Previous extended sampled AX, keyboard focus and contrast remain revision-bound, not WCAG conformance certification. Real Orca speech, exhaustive tasks, physical display scaling and desktop integration require independent testing. Detached-view permission timeout is not accessibility evidence. See [physical checklist](maintainer/physical-testing.md) and [final acceptance](release/final-acceptance.md).
+
+## Phase 11 draft
+See [design system](ui-design-system.md) for calculated dark-palette contrast. Named controls, on-demand search, keyboard-adjustable splitters and edge selectors provide keyboard alternatives. Full rendered contrast, screen reader, scaling and physical Wayland acceptance remain open. WCAG AA is a target, not certification.
+
+## Phase 11 native evidence
+
+At `bc71c73`, the [full native CI](https://github.com/0xBokare/zero-brouser/actions/runs/50015921773) passed compact navigation focus, terminal search and keyboard placement/resize checks, native overlay focus and the full workspace suite. Evidence is sampled synthetic X11. Physical Wayland, scaling, real Orca speech, complete keyboard task paths and independent assessment are still required; see P11–P16 in [physical testing](maintainer/physical-testing.md).
+
+### Phase 11 continuation
+
+Group tabs now expose tab/panel relationships and Home/End/arrow navigation, with one selected tab in the tab order. Splitters support axis-specific arrow keys, Home/End limits, Escape/pointer cancellation and visible focus. The extended native probe exercises the actual Chromium AX tree and overlay keyboard geometry, not an emulated claim of Orca speech. See [extended run](https://github.com/0xBokare/zero-brouser/actions/runs/50023884679) for results. Physical screen reader and independent acceptance remain open.
+
+### Measured extended native results — e141baa
+
+[Extended CI 50023884679](https://github.com/0xBokare/zero-brouser/actions/runs/50023884679) passed. 11 named browser controls at each requested 1024×768, 1280×720, 1366×768 and 1920×1080 window (last actual 1919×1079). Group tabs and named tabpanel observed in the actual Chromium AX tree; one selected tab in the tab order; Home/End/arrow navigation moved focus; separator bounds and overlay keyboard geometry passed. Visible focus was 2px; reduced-motion emulation returned 0.00001s transition/animation durations.
+
+| Sampled token contrast against surface | Dark | Light |
+|---|---:|---:|
+| Primary text | 14.21:1 | 14.65:1 |
+| Muted text | 6.86:1 | 6.39:1 |
+| Focus | 8.27:1 | 6.95:1 |
+
+No claim of full rendered WCAG conformance, physical scaling or actual Orca speech.

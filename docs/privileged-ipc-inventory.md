@@ -34,3 +34,19 @@ Outbound zero:state, zero:downloads-changed, zero:chrome-shortcut, zero:terminal
 
 ## Phase 10.5 follow-up
 26 routes retained; no added privileged endpoint. Session request/check delegates notifications only. [Native scope run 49974708860](https://github.com/0xBokare/zero-brouser/actions/runs/49974708860) at ec11e003 passed all ten controlled normal/private contexts; bridge/require/process absent; stale document IPC rejected. [Internal review](security-review-phase-10.5.md). Independent review still required.
+
+## Phase 11 added and changed routes — internal review
+
+The old table remains revision-bound. Phase 11 adds five inbound terminal-specific routes (31 total, including the pre-existing 26). G denotes the registered native auxiliary-group owner, identified by its group UUID and exact main frame. Main-only operations remain main-only. Detached and embedded owners use native window/view visibility and sender checks; page guests have no bridge. Read `handlers.cjs`, `layout.cjs`, `groups.cjs`, `overlay.cjs`, `terminal-transfer.cjs`, `terminal-journal.cjs`, `terminal-snapshot.cjs` and `preload.cjs`.
+
+| Channel | Sender | Scope and validation | Effect / retention |
+|---|---|---|---|
+| zero:terminal-transfer | M/T current owner | Focus, exact active normal document, bounded validated payload, no recovery, permitted target mode | One-use memory-only transfer; 15 s visible, 5 min hidden |
+| zero:terminal-take-transfer | M/T destination owner | Exact normal active document and destination mode | Consume one staged snapshot or null |
+| zero:terminal-snapshot-reply | M/T current owner | Exact request ID, owner, main frame and active normal document; 1.5 s request deadline | Resolve single pending snapshot |
+| zero:terminal-command | M/T current visible owner | Exact document and existing command executor/gateway | Execute existing command; bounded journal relay |
+| zero:terminal-results | M/T current owner | Exact document, safe integer sequence; no private retention | Read up to eight results, bounded per result and time |
+
+Changed routes: `zero:layout` accepts bounded group actions, validates external group ownership and visibility, geometry requires focused matching owner; `zero:terminal-prefill` accepts visible workspace/group contexts only and sends text, not execution; `zero:command` accepts visible tool/group contexts with exact document and existing capability rules; `zero:script-library` / `zero:workflow-library` admit visible groups only for the matching active tool; `zero:edit` requires native window and contents focus, not only contents focus. Group placement rejects main-only Library/Settings/Help in external modes, including persisted layouts. Outbound `zero:terminal-results-ready` and `zero:terminal-snapshot-request` carry notifications/one-time request metadata; no raw IPC renderer interface. Independent review still required.
+
+[Extended run 50023884679](https://github.com/0xBokare/zero-brouser/actions/runs/50023884679) at `e141baa` passed the ten controlled production denial contexts (normal and private main, same-origin frame, cross-origin frame, background and fresh document). Both native layout suites passed the new main-only external-mode denial regression. Independent review remains outstanding.

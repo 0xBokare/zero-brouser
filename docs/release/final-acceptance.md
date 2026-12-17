@@ -27,3 +27,7 @@ Checkpoint 2026-12-17; exact qualified internal candidate: [current candidate](c
 See [Phase 10.5 handoff](../phase-10.5.md) for failure history and exact evidence. Historical phase documents retain their original meaning. No inferred approvals or invented results.
 
 Latest retrieval checkpoint: ec11e003, full push [49974708861](https://github.com/0xBokare/zero-brouser/actions/runs/49974708861) and extended [49974708860](https://github.com/0xBokare/zero-brouser/actions/runs/49974708860) passed; earlier same-source targeted/soak are recorded above, not silently attributed to ec11e003. PR #15 remains draft. Current documentation source is newer; no exact-head final acceptance or publication implied.
+
+## Phase 11 continuation — 2026-12-17
+
+The Phase 10.5 table is historical. For the current branch see [Phase 11 acceptance](../phase-11-acceptance.md). The last fully green code and documentation checkpoint is `7a9cfd01016de18ebf228ae0a666a645ea3df718` ([push](https://github.com/0xBokare/zero-brouser/actions/runs/50017491630), [PR](https://github.com/0xBokare/zero-brouser/actions/runs/50017500828)). The maintainer reports basic Linux AppImage use; physical acceptance is partial, exact tested binary not supplied. Independent review, legal and native-license closure, signing and separately authorized stacked integration remain open. No publication is authorized.
