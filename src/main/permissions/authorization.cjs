@@ -12,7 +12,9 @@ function createAuthorization({dialog,getWindow,isActive,now=Date.now,onChanged=(
  function status(tab){const r=sessions.get(tab);if(!r)return null;try{if(valid(tab,r))return {origin:r.origin,expires:r.expires,remaining:r.remaining,classes:[...classes]};}catch{}revoke(tab);return null;}
  async function approve(tab,verb,signal,frameOrigin,frameId,frameDocument){
   guard(signal);if(!isActive(tab.id)||tab.isInteractive&&!tab.isInteractive())throw new CommandError('DENIED','Active tab changed');
-  if(verb==='highlight')return;let current=scope(tab,frameOrigin,frameId,frameDocument);
+  let current=scope(tab,frameOrigin,frameId,frameDocument);
+  const external=tab.protocolReview;if(external&&external.signal===signal){external.check();if(current.frameOrigin!==current.origin)throw new CommandError('DENIED','Cross-origin interaction is unavailable');const detail='Unverified client: '+external.label+'\nTab '+tab.id+' · '+current.origin+'\n'+external.method+' '+(external.ref||external.direction||'')+'\nElement: '+(external.name||'not applicable')+(external.value!==undefined?'\nValue: '+JSON.stringify(external.value):'')+'\nOne reviewed operation only. Dispatched effects cannot be reversed.';const response=await dialog.showMessageBox(getWindow(),{signal,type:'warning',title:'0xOwl external automation',message:'Allow external application operation?',detail,buttons:['Deny','Allow once'],defaultId:0,cancelId:0});guard(signal);external.check();if(response.response!==1||!same(current,scope(tab,frameOrigin,frameId,frameDocument)))throw new CommandError('DENIED','Action not approved or page changed');return;}
+  if(verb==='highlight')return;
   if(current.frameOrigin!==current.origin)throw new CommandError('UNSUPPORTED_FRAME','Cross-origin interaction is unavailable');
   if(fixtureScopes.has(current.origin))return;
   const cls=sessionClass(verb),eligible=!tab.private&&classes.includes(cls)&&!!frameId&&!!frameDocument;

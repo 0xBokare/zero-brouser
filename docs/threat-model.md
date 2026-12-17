@@ -63,3 +63,7 @@ Split groups expand terminal read/resize eligibility from the globally active se
 ## Phase 12.2 host execution and elevated children
 
 User-controlled system shells deliberately have ordinary OS account access, including normal OS sudo and package tools. Remote content receives neither native terminal input/output nor process-management IPC. Keep sandbox/context isolation, owner visibility and focus checks. Filter launcher/runtime injection variables from native child environment; preserve legitimate host session variables. Do not claim all secrets can be detected. Custom executable paths are explicitly authorized and identity-checked; TOCTOU remains a same-user limit. The unprivileged helper cannot guarantee cleanup across UID boundaries, inaccessible process records or daemonization. It reports unconfirmed status on observed surviving children or helper loss, prohibits ordinary restart and requires explicit dismissal; browser shutdown reports an error rather than claiming a clean teardown. OS authentication and authorization are untouched. Independent review remains required.
+
+## Local automation service
+
+See [Phase 13 automation threat model](automation-threat-model.md). Service disabled by default, not a same-UID malware sandbox.

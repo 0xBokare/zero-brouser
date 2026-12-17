@@ -191,3 +191,11 @@ Repository name remains `zero-brouser` until separately authorized and cleared. 
 ### Phase 12.2 native host terminal qualification
 
 System Terminal is the real Linux shell, not the 0xOwl Console command interpreter. It supports normal host filesystem access, installed tools, manual virtual environments and ordinary sudo/package-manager commands under OS permissions. No command-name whitelist, automatic installations, application-owned elevation or browser SDK credentials. Choose the default account shell or a preferred profile; the explicit mode/profile preference is remembered without starting a process automatically. Run File also accepts an explicitly authorized absolute interpreter path. See [Kali terminal quick start](docs/native-terminal.md), [Phase 12.2 evidence and limitations](docs/phase12-acceptance.md), and [physical checklist](docs/maintainer/physical-testing.md).
+
+## Experimental local automation (Phase 13)
+
+Opt-in authenticated Linux Unix socket with explicit pairing and reviewed operations. [User guide](docs/automation-server.md) · [Protocol v1](protocol/specification.md) · [Acceptance](docs/phase13-acceptance.md). Internal Python/Node clients only; official SDK is deferred.
+
+## Phase 13.1 — SDK handoff
+
+Experimental local protocol now has a generated input/result/event/error contract, method matrix and conformance fixtures. See [SDK handoff](docs/sdk-handoff-phase14.md) and [exact-revision acceptance](docs/phase13-acceptance.md). No published SDK packages or release.

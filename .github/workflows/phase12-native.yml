@@ -1,22 +1,7 @@
 name: Phase 12 native local development
 on:
   push:
-    branches: [phase-12/native-terminal-project-workspace]
-    paths:
-      - src/main/local/**
-      - src/main.cjs
-      - src/preload.cjs
-      - src/renderer/**
-      - src/shared/**
-      - tests/phase12-desktop.cjs
-      - tests/phase12-host-parity.cjs
-      - tests/phase12-sudo-auth.cjs
-      - tests/phase12-sudo-auth.sh
-      - tests/phase12-packaged-smoke.sh
-      - tests/local-*.test.cjs
-      - package.json
-      - package-lock.json
-      - .github/workflows/phase12-native.yml
+    branches: [phase-12/native-terminal-project-workspace, phase-13/browser-automation-protocol]
 permissions:
   contents: read
 jobs:

@@ -38,7 +38,7 @@ PS
 lp -d OwlFixture -t OwlCupsPreflight "$tmp/preflight.ps"
 mkdir -p test-diagnostics
 found=
-for attempt in $(seq 1 30); do
+for attempt in $(seq 1 60); do
   while IFS= read -r -d '' file; do
     if pdftotext "$file" - 2>/dev/null | grep -Fq 'OWL CUPS PREFLIGHT 102'; then found="$file"; break; fi
   done < <(find "$HOME/PDF" -maxdepth 1 -type f -name '*.pdf' -print0)
@@ -46,7 +46,12 @@ for attempt in $(seq 1 30); do
   sleep 1
 done
 lpstat -W all -o OwlFixture | tee test-diagnostics/cups-preflight-jobs.txt
-test -n "$found"
+if [[ -z "$found" ]]; then
+  sudo journalctl -u cups --no-pager -n 80 > test-diagnostics/cups-preflight-journal.txt || true
+  sudo tail -n 100 /var/log/cups/error_log > test-diagnostics/cups-preflight-errors.txt || true
+  echo "Virtual printer did not produce the required PDF" >&2
+  exit 1
+fi
 cp "$found" test-diagnostics/cups-preflight.pdf
 rm -- "$found"
 echo 'PHASE102_CUPS_PREFLIGHT verified synthetic PostScript converted to actual PDF'

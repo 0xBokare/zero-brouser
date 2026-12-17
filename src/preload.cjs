@@ -1,6 +1,7 @@
 'use strict';
 const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('zero',{
+  automationServer:request=>ipcRenderer.invoke('zero:automation-server',request),
   localTerminal:request=>ipcRenderer.invoke('zero:local-terminal',request),
   onLocalTerminalChanged:fn=>{const listener=()=>fn();ipcRenderer.on('zero:local-terminal-changed',listener);return ()=>ipcRenderer.removeListener('zero:local-terminal-changed',listener);},
   project:request=>ipcRenderer.invoke('zero:project',request),

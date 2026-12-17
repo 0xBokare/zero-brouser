@@ -1,0 +1,7 @@
+# Phase 13 qualification
+
+Run `node --test tests/automation-protocol.test.cjs` for real Unix sockets, `npm run lint`, `npm run typecheck` and the dedicated Phase 13 workflow for actual Electron/PTY and packaged UI. Tests use loopback fixture [automation.html](../tests/fixtures/automation.html); local demo only. To serve manually from the repo: `python3 -m http.server 8765 --bind 127.0.0.1 --directory tests/fixtures`; open http://127.0.0.1:8765/automation.html. Start internal reference clients with --fixture and approve each action. They perform two controlled form iterations, wait and extract table. No third-party account or external writes. The native harness records actual screenshots and side-effect counters, not fabricated results. Packaged test drives trusted UI through Linux accessibility/X11, no debugging listener. CI exports input schema and screenshots as internal evidence. See [acceptance](phase13-acceptance.md) for verified checkpoint and pending work.
+
+## Phase 13.1
+
+Run `python3 tests/reference-clients/python-conformance.py` and `node --test tests/automation-protocol.test.cjs`. Dedicated workflow exports schema, manifest and synthetic examples, runs actual Electron method/lifecycle matrix and packaged tests. The native suite uses unique fixture routes for crash and recovery; five bounded connection cycles measure latency and process-tree RSS/CPU. Inspect [acceptance](phase13-acceptance.md) for exact revision status.

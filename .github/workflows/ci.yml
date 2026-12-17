@@ -63,6 +63,7 @@ jobs:
           opts=(-o "Dir::Etc::sourcelist=$source" -o "Dir::Etc::sourceparts=-" -o "Acquire::Retries=3")
           sudo apt-get "${opts[@]}" update
           sudo apt-get "${opts[@]}" install -y openbox wmctrl xdotool squashfs-tools binutils scrot libnss3-tools openssl python3-jsonschema ffmpeg python3-gi gir1.2-gtk-3.0 cups cups-client printer-driver-cups-pdf poppler-utils
+      - run: npm run renderer:build
       - name: Configure an isolated virtual PDF printer for native print qualification
         run: |
           bash tests/configure-virtual-printer.sh
@@ -135,6 +136,13 @@ jobs:
           sudo chmod 4755 dist/linux-unpacked/chrome-sandbox
           xvfb-run -a bash tests/packaged-smoke.sh "$PWD/dist/linux-unpacked/zero-brouser"
           xvfb-run -a -s '-screen 0 1600x1000x24' bash tests/phase12-packaged-smoke.sh "$PWD/dist/linux-unpacked/zero-brouser" phase12-unpacked
+      - name: Install packaged protocol accessibility test tools
+        if: ${{ !cancelled() && steps.unpacked.outcome == 'success' }}
+        run: sudo apt-get install -y python3-pyatspi at-spi2-core dbus-x11 xclip
+      - name: Phase 13 unpacked automation protocol via actual desktop accessibility
+        if: ${{ !cancelled() && steps.unpacked.outcome == 'success' }}
+        run: |
+          dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' bash -e -c 'openbox >/tmp/owl13-package-wm.log 2>&1 & for i in $(seq 1 50); do wmctrl -m >/dev/null 2>&1 && break; sleep .1; done; wmctrl -m; NO_AT_BRIDGE=0 ACCESSIBILITY_ENABLED=1 timeout --signal=TERM --kill-after=10s 180s /usr/bin/python3 tests/phase13-packaged.py "$PWD/dist/linux-unpacked/zero-brouser" phase13-unpacked'
       - run: npm run package:linux
         id: package
         if: ${{ !cancelled() && steps.unpacked.outcome == 'success' }}
@@ -166,6 +174,10 @@ jobs:
       - name: Phase 12 extracted AppImage native PTY execution
         if: ${{ !cancelled() && steps.extracted.outcome == 'success' }}
         run: xvfb-run -a -s '-screen 0 1600x1000x24' bash tests/phase12-packaged-smoke.sh "$PWD/squashfs-root/AppRun"
+      - name: Phase 13 extracted AppImage automation protocol via actual desktop accessibility
+        if: ${{ !cancelled() && steps.extracted.outcome == 'success' }}
+        run: |
+          dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' bash -e -c 'openbox >/tmp/owl13-package-wm.log 2>&1 & for i in $(seq 1 50); do wmctrl -m >/dev/null 2>&1 && break; sleep .1; done; wmctrl -m; NO_AT_BRIDGE=0 ACCESSIBILITY_ENABLED=1 timeout --signal=TERM --kill-after=10s 180s /usr/bin/python3 tests/phase13-packaged.py "$PWD/squashfs-root/AppRun" phase13-extracted'
       - name: Build actual Phase 8 unpacked package for default-profile verification
         if: ${{ !cancelled() && steps.extracted.outcome == 'success' }}
         run: |

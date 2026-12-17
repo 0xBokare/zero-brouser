@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react';
+import {AutomationPanel} from '../automation/AutomationPanel';
 import type {ProjectState} from '../../shared/local-contracts';
 import type {Settings,Layout,ExpectedContext,SiteInfo} from '../../shared/contracts';
 export function SettingsPanel({settings,save,layout,resetLayout,setSide,setTerminalSide,setPreset,context}:{settings:Settings;context?:ExpectedContext;save:(s:Settings)=>Promise<void>;layout:Layout;resetLayout:()=>void;setSide:(side:Layout['side'])=>void;setTerminalSide:(side:Layout['terminalSide'])=>void;setPreset:(preset:Exclude<Layout['preset'],'custom'>)=>void}){
@@ -8,7 +9,7 @@ export function SettingsPanel({settings,save,layout,resetLayout,setSide,setTermi
  useEffect(()=>setDraft(settings),[settings]);
  function update<K extends keyof Settings>(key:K,value:Settings[K]){setDraft(s=>({...s,[key]:value}));}
  return <div className="settings-workspace"><h1 className="workspace-heading">Settings</h1><p className="muted">Stored locally in the trusted application process.</p>
- <form onSubmit={e=>{e.preventDefault();setSaving(true);void save(draft).finally(()=>setSaving(false));}}>
+ <AutomationPanel/><form onSubmit={e=>{e.preventDefault();setSaving(true);void save(draft).finally(()=>setSaving(false));}}>
  <div className="settings-group"><h2>Browser</h2><label>Homepage<input aria-label="Homepage" type="url" required value={draft.homepage} onChange={e=>update('homepage',e.target.value)}/></label>
  <label>Startup<select aria-label="Startup session" value={draft.startupMode} onChange={e=>update('startupMode',e.target.value as Settings['startupMode'])}><option value="new">Open a new tab</option><option value="restore">Continue previous session (site roots only)</option></select></label><p className="muted">Opt-in, normal tabs only; up to ten root URLs, no paths, queries, fragments or private tabs. Restores only after clean shutdown. Choose Open a new tab and save to clear saved session data.</p><label>Search engine<select aria-label="Search engine" value={draft.searchEngine} onChange={e=>update('searchEngine',e.target.value as Settings['searchEngine'])}><option value="duckduckgo">DuckDuckGo</option><option value="google">Google</option><option value="bing">Bing</option></select></label>
  <label>Default page zoom · {Math.round(draft.defaultZoom*100)}%<input aria-label="Default page zoom" type="range" min=".75" max="2" step=".25" value={draft.defaultZoom} onChange={e=>update('defaultZoom',Number(e.target.value))}/></label></div>

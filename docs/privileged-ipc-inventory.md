@@ -57,3 +57,11 @@ Two new typed inbound channels, zero:local-terminal and zero:project, plus corre
 Phase 12.1 additions within the same two strict typed channels: `split`, `move-group`, `split-direction`, `maximize-group`, `group-size`, `stop` require trusted focused terminal ownership; `search`, `search-cancel`, `watch` require trusted main Project renderer and root ID, bounded queries/paths; `profiles` returns only availability and profile IDs; `run` accepts validated project-relative cwd and rechecks identity after confirmation. Root replacement revokes trust and requests terminal closure. No new general-purpose endpoint. Review exact source and independently test stale and external owners before release.
 
 Phase 12.2 within the existing strict local channels: preferred-profile stores a validated installed profile, view stores the explicit mode, both only from the focused trusted terminal owner; no process launch. Run accepts an optional absolute interpreter path after trust and confirmation, verifies lexical/resolved identity and cwd/revision; no general command-string bridge. Dismiss requires a focused current owner, an exited session with unconfirmed cleanup and native confirmation, and removes only the record, not OS processes. Output and input remain bounded and terminal-group scoped. Remote renderers cannot enumerate profiles, preferences, environment or process state through these routes.
+
+## Phase 13
+
+Trusted focused main renderer automationServer IPC manages local service, pairing, approval, revocation and activity; no guest exposure. External protocol only fixed registry, never generic IPC. See [permissions](automation-permissions.md).
+
+## Phase 13.1
+
+No additional privileged channel. The existing focused trusted main-renderer automationServer IPC displays quota/connection/drain counters only. Runtime result and event validation does not expose generic IPC, shell, CDP or project filesystem capabilities.

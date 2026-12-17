@@ -146,3 +146,11 @@ Run `node --test tests/local-terminal.test.cjs tests/local-project.test.cjs` on 
 ## Phase 12.2 host parity
 
 The dedicated native workflow preflights JavaScript and shell syntax before Electron, installs only controlled test prerequisites on a disposable hosted runner, runs local backend tests, then executes actual PTY shell commands in tests/phase12-host-parity.cjs and the Electron desktop fixture. Host mutation is enabled only with OWL_DISPOSABLE_PACKAGE_TEST=1 on a GitHub-hosted Actions runner. It uses the runner's existing noninteractive sudo; no sudoers edits or password bypass configuration. The harmless package is chosen from a fixed absent-package list and verified in dpkg and via an external executable. Never run this installation fixture on a maintainer's physical host. Revision de9c945 passed [19 backend, 7 desktop stages and host parity](https://github.com/0xBokare/zero-brouser/actions/runs/50055353868), including GNU hello installation and Ctrl+C of elevated foreground fixture (130). Later tests and final exact-head qualification are tracked separately in [acceptance](phase12-acceptance.md).
+
+## Phase 13
+
+[Actual native and packaged protocol qualification](automation-testing.md) and [acceptance record](phase13-acceptance.md).
+
+## Phase 13.1 protocol completion
+
+[Method conformance](../protocol/method-matrix.md), [event registry](../protocol/event-registry.md), [acceptance](phase13-acceptance.md). Phase 12 native regression runs on each Phase 13 branch push for exact-revision preservation.

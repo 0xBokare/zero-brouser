@@ -1,0 +1,99 @@
+{
+  "notice": "Synthetic fixtures only. Tokens and identifiers are not real browser credentials.",
+  "valid": {
+    "hello": {
+      "version": 1,
+      "id": "fixture-pair",
+      "method": "session.connect",
+      "params": {
+        "instance": "fixture-instance",
+        "pair": "0000000000000000000000000000000000000000000000000000000000000000",
+        "label": "Example client",
+        "capabilities": [
+          "metadata"
+        ]
+      }
+    },
+    "request": {
+      "version": 1,
+      "id": "fixture-request",
+      "instance": "fixture-instance",
+      "session": "fixture-session",
+      "token": "0000000000000000000000000000000000000000000000000000000000000000",
+      "method": "page.title",
+      "params": {}
+    },
+    "response": {
+      "version": 1,
+      "id": "fixture-request",
+      "result": {
+        "title": "Local fixture"
+      }
+    },
+    "error": {
+      "version": 1,
+      "id": "fixture-request",
+      "error": {
+        "code": "CAPABILITY_DENIED",
+        "message": "Capability not granted"
+      }
+    },
+    "event": {
+      "version": 1,
+      "event": "operation.completed",
+      "sequence": 1,
+      "data": {
+        "id": "fixture-request"
+      }
+    }
+  },
+  "invalid": {
+    "hello": {
+      "version": 1,
+      "id": "fixture-pair",
+      "method": "session.connect",
+      "params": {
+        "instance": "fixture-instance",
+        "pair": "0000000000000000000000000000000000000000000000000000000000000000",
+        "label": "Example client",
+        "capabilities": [
+          "metadata",
+          "metadata"
+        ]
+      }
+    },
+    "request": {
+      "version": 1,
+      "id": "fixture-request",
+      "instance": "fixture-instance",
+      "session": "fixture-session",
+      "token": "0000000000000000000000000000000000000000000000000000000000000000",
+      "method": "page.title",
+      "params": {},
+      "tabId": 42
+    },
+    "response": {
+      "version": 1,
+      "id": "fixture-request",
+      "result": {
+        "title": 42
+      }
+    },
+    "error": {
+      "version": 1,
+      "id": "fixture-request",
+      "error": {
+        "code": "UNRECOGNIZED",
+        "message": "Invalid"
+      }
+    },
+    "event": {
+      "version": 1,
+      "event": "operation.completed",
+      "sequence": 0,
+      "data": {
+        "id": "fixture-request"
+      }
+    }
+  }
+}

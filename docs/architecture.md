@@ -59,3 +59,11 @@ The existing local IPC manager owns PTY sessions and group metadata (stable IDs 
 ## Phase 12.2 host shell boundary
 
 System Terminal forwards bounded focused input bytes through the existing CPython PTY helper and OS execve; it never calls the browser command allowlist. System binaries resolve through the user's host shell and filtered host environment. Explicit view/profile preferences are stored separately from process/session state. Application-managed custom interpreter execution validates a lexical absolute path, resolved target identity, script revision and project cwd after native consent. The helper remains isolated Python, ordinary account execution, no privileged daemon. Cleanup records observed process identity/ancestry and reports unconfirmed results on surviving children or unexpected helper loss. Native terminal state and password input are not written to disk. No browser protocol, raw CDP or SDK credentials are introduced.
+
+## Phase 13 local protocol
+
+Main-process Unix socket, strict schemas, per-connection capability authorization, existing executor and native review. See [ADR 0003](adr-0003-automation-protocol.md).
+
+## Phase 13.1
+
+Authority is revalidated on guarded native dispatch, including expiry and socket identity. Public result/event schemas are shared by runtime validation and deterministic export. Track active/draining operations and preserve executor ownership. [Method matrix](../protocol/method-matrix.md).
