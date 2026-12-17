@@ -26,6 +26,7 @@ const {createPermissions}=require('./main/browser/site-permissions.cjs');
 const {createPrinting}=require('./main/browser/printing.cjs');
 const {secureSession}=require('./main/sessions/security.cjs');
 const {registerIpc}=require('./main/ipc/handlers.cjs');
+const {registerLocal}=require('./main/local/ipc.cjs');
 const {createAuthorization}=require('./main/permissions/authorization.cjs');
 const {safeURL}=require('./core.cjs');
 const {Registry,Executor,CommandError,guard}=require('./core/commands.cjs');
@@ -263,24 +264,26 @@ downloads=createDownloads({dialog,shell,window:()=>win,lookup,eligible,focused,g
 permissions=createPermissions({dialog,window:()=>win,lookup,eligible,focused,gesture});
 printing=createPrinting({dialog,window:()=>win,eligible});
 const terminalIpc=registerIpc({ipcMain,win,layout,Menu,clipboard,store,downloads,permissions,sessionStore,chromeAction,dialog,registry,executor,tabs,current,snapshot,state,hasActive:()=>tabs.has(active),isClosing:()=>closing,applyBounds:value=>{if((!value.width||!value.height)&&(bounds.width>0&&bounds.height>0)){clearFind(current());authorization.revoke(current());current().workflowChallenge=null;current().securityChallenge=null;current().extensionChallenge=null;current().extensionInstall=null;executor.abort(current());void recorder.pause(current());}bounds=value;displayPage(current());layout?.setViewport(value);}});terminalSync=terminalIpc.sync;terminalClose=terminalIpc.closeTerminal;
+const local=registerLocal({ipcMain,win,layout,dialog,shell,html:path.join(__dirname,'renderer-dist','index.html'),profileDir:app.getPath('userData'),isClosing:()=>closing});
 registerWorkflowLibrary({ipcMain,win,getDialogWindow:dialogWindow,requireExpected:e=>!isTrustedSender(win.webContents,e),dialog,executor,current,store:workflowStore,recording:recorder.preview,isTrusted:e=>!closing&&(isTrustedSender(win.webContents,e)||layout.role(e)==='workspace'&&layout.visible('workspace')||layout.groupToolVisible(layout.role(e),'workflows'))});
 registerScriptLibrary({ipcMain,win,getDialogWindow:dialogWindow,requireExpected:e=>!isTrustedSender(win.webContents,e),dialog,executor,current,store:scriptStore,isTrusted:e=>!closing&&(isTrustedSender(win.webContents,e)||layout.role(e)==='workspace'&&layout.visible('workspace')||layout.groupToolVisible(layout.role(e),'scripts'))});
 win.on('resize',()=>{if(!closing&&tabs.has(active)&&!current().retiring){const b=clampBounds(bounds,win.getContentSize());displayPage(current(),b);layout?.setViewport(b);}});
-win.loadFile(path.join(__dirname,'renderer-dist','index.html'));win.webContents.once('did-finish-load',()=>{let saved=null;try{saved=sessionStore.consume(store.settings().startupMode==='restore');}catch{console.warn('Session restoration unavailable');}if(saved){const ids=saved.tabs.map(url=>{const id=add(false,false),t=tabs.get(id);t.pendingRestore=url;return id;});show(ids[saved.active]);}else add();layout.restore();});let shutdownComplete=false;
+win.loadFile(path.join(__dirname,'renderer-dist','index.html'));win.webContents.once('did-finish-load',()=>{let saved=null;try{saved=sessionStore.consume(store.settings().startupMode==='restore');}catch{console.warn('Session restoration unavailable');}if(saved){const ids=saved.tabs.map(url=>{const id=add(false,false),t=tabs.get(id);t.pendingRestore=url;return id;});show(ids[saved.active]);}else add();layout.restore();});let shutdownComplete=false,discardApproved=false,closePrompt=false;
 win.on('close',e=>{
  if(shutdownComplete)return;
  e.preventDefault();
  if(closing)return;
+ if(local.hasDirty()&&!discardApproved){if(!closePrompt){closePrompt=true;void local.allowDiscard().then(ok=>{closePrompt=false;if(ok&&!closing){discardApproved=true;win.close();}}).catch(()=>{closePrompt=false;});}return;}
  const cleanSession=[...tabs.values()].filter(t=>!t.retiring&&!t.contents.isDestroyed()).map(t=>({id:t.id,private:t.private,crashed:t.contents.isCrashed(),url:t.pendingRestore||t.contents.getURL()}));const cleanActive=active;
  closing=true;
  layout.shutdown();
  console.info('SHUTDOWN_STAGE begin',tabs.size,executor.jobs.size,executor.recoveries.size);
  setImmediate(async()=>{
   try{
-   await downloads.shutdown();await Promise.all([...privatePurges]);await shutdownTargets({tabs,executor,detach:t=>{if(win.contentView.children.includes(t.view))win.contentView.removeChildView(t.view);},trace:(stage,id)=>console.info('SHUTDOWN_STAGE',stage,id)});
+   await local.shutdown();await downloads.shutdown();await Promise.all([...privatePurges]);await shutdownTargets({tabs,executor,detach:t=>{if(win.contentView.children.includes(t.view))win.contentView.removeChildView(t.view);},trace:(stage,id)=>console.info('SHUTDOWN_STAGE',stage,id)});
    try{sessionStore.save(store.settings().startupMode==='restore',cleanSession,cleanActive);}catch{console.warn('Session snapshot unavailable');}
    shutdownComplete=true;console.info('SHUTDOWN_STAGE close-window');win.close();
-  }catch(error){console.error('SHUTDOWN_FAILED',error.message);app.exit(1);}
+  }catch(error){console.error('SHUTDOWN_FAILED',error.message);if(/terminal processes|terminal cleanup/i.test(error.message))dialog.showErrorBox('0xOwl: cleanup not confirmed','Some terminal processes could not be confirmed stopped. Inspect surviving processes from an external system terminal or process monitor. The browser will exit with an error.');app.exit(1);}
  });
 });
 win.on('closed',()=>console.info('SHUTDOWN_STAGE window-closed'));});app.on('window-all-closed',()=>app.quit());

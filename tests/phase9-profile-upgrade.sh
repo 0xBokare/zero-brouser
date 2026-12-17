@@ -19,9 +19,9 @@ port=18731
 python3 -m http.server "$port" --bind 127.0.0.1 --directory "$root/demo" > "$tmp/server.log" 2>&1 &
 server=$!
 url="http://127.0.0.1:$port"
-for i in $(seq 1 30); do if curl -fs "$url/" >/dev/null; then break; fi; sleep 0.1; done
-curl -fs "$url/" >/dev/null
-wmctrl -m
+for i in $(seq 1 30); do if curl --max-time 2 -fs "$url/" >/dev/null; then break; fi; sleep 0.1; done
+curl --max-time 2 -fs "$url/" >/dev/null
+timeout --kill-after=2s 5s wmctrl -m
 probe(){ timeout --signal=TERM --kill-after=10s 75s "$root/node_modules/.bin/electron" "$root/tests/phase9-profile-probe.cjs" "$1" "$2" "$3" "$url" "$tmp/record.json"; }
 probe "$baseline" "$profile" seed
 cp -a "$profile" "$backup"
@@ -35,19 +35,44 @@ echo PHASE10_ACTUAL_APPROVED_PHASE9_PROFILE_VERIFIED
 export XDG_CONFIG_HOME="$tmp/default-config"
 mkdir -m 700 "$XDG_CONFIG_HOME"
 launch_default(){
- local source="$1" title="$2" pid window=""
- "$root/node_modules/.bin/electron" "$source" > "$tmp/default-launch.log" 2>&1 &
+ local source="$1" title="$2" pid electron_pid="" window="" rc=0
+ echo "Default profile launch: $title ($source)"
+ # Bound the entire Electron process group, including a shutdown that ignores TERM.
+ timeout --signal=TERM --kill-after=5s 45s "$root/node_modules/electron/dist/electron" "$source" > "$tmp/default-launch.log" 2>&1 &
  pid=$!
  for i in $(seq 1 100); do
-  if ! kill -0 "$pid" 2>/dev/null; then cat "$tmp/default-launch.log"; return 1; fi
-  window=$(wmctrl -l | awk -v title="$title" 'index($0,title) {print $1; exit}')
+  if ! kill -0 "$pid" 2>/dev/null; then cat "$tmp/default-launch.log"; wait "$pid" || true; return 1; fi
+  electron_pid=$(ps -o pid= --ppid "$pid" | awk 'NR==1 {print $1}')
+  if ! window=$(timeout --kill-after=2s 5s wmctrl -lp | awk -v title="$title" -v owner="$electron_pid" '!found && owner!="" && $3==owner && index($0,title) {print $1; found=1}'); then
+   echo "Window enumeration failed for $title"; break
+  fi
   if [ -n "$window" ]; then break; fi
   sleep .1
  done
- if [ -z "$window" ]; then wmctrl -lp; cat "$tmp/default-launch.log"; kill "$pid"; wait "$pid" || true; echo "No matching window for $title"; return 1; fi
- wmctrl -ic "$window"
- for i in $(seq 1 200); do if ! kill -0 "$pid" 2>/dev/null; then wait "$pid"; grep -q 'SHUTDOWN_STAGE window-closed' "$tmp/default-launch.log"; return 0; fi; sleep .1; done
- kill "$pid"; wait "$pid" || true; return 1
+ if [ -z "$window" ]; then
+  timeout --kill-after=2s 5s wmctrl -lp || true
+  cat "$tmp/default-launch.log"
+  kill "$pid" 2>/dev/null || true; wait "$pid" || true
+  echo "No matching window for $title"; return 1
+ fi
+ # A title can appear before did-finish-load creates the initial browser tab.
+ # Give the actual owning visible window a bounded initialization interval.
+ timeout --kill-after=2s 5s wmctrl -ia "$window"
+ sleep 1
+ if ! kill -0 "$pid" 2>/dev/null; then cat "$tmp/default-launch.log"; wait "$pid" || true; return 1; fi
+ if ! timeout --kill-after=2s 5s wmctrl -ic "$window"; then
+  kill "$pid" 2>/dev/null || true; wait "$pid" || true
+  cat "$tmp/default-launch.log"; return 1
+ fi
+ wait "$pid" || rc=$?
+ if [ "$rc" -ne 0 ]; then
+  echo "Default profile shutdown failed: $title (exit $rc)"
+  cat "$tmp/default-launch.log"; return 1
+ fi
+ if ! grep -q 'SHUTDOWN_STAGE window-closed' "$tmp/default-launch.log"; then
+  cat "$tmp/default-launch.log"; return 1
+ fi
+ echo "Default profile shutdown verified: $title"
 }
 launch_default "$baseline" "Zero Brouser"
 mapfile -t before < <(find "$XDG_CONFIG_HOME" -type f -name zero-layout.json)

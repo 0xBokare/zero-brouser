@@ -34,6 +34,24 @@ Camera, microphone and geolocation are **explicitly deferred** for the first alp
 
 Graphite Dark, single compact terminal header, on-demand search, independent four-edge placement, presets, tabbed split/center groups, native embedded floating panels, detached group windows and bounded normal-tab terminal continuity are implemented on the feature branch. See the documented resource, security and acceptance limits. See [design system](docs/ui-design-system.md), [workspace layout](docs/workspace-layout.md) and [audit](docs/phase-11-ui-audit.md).
 
+## Phase 12 local development preview
+
+The feature branch adds a genuine Linux System Terminal alongside the existing 0xO > browser console, multiple local shell/interpreter sessions with horizontal/vertical splits and center placement, a single-folder project workspace, bounded file explorer with recursive filename search and directory-change notifications, CodeMirror source editor with per-file editing state and external conflict handling, explicit local file execution with interpreter/cwd selection, and workspace trust. The Linux PTY backend requires system CPython 3; no native addon or automatic interpreter installation. Local code has normal OS permissions and does not automatically connect to browser tabs. Phase 12.1 hosted native qualification and exact-revision packaging status are tracked in the [acceptance report](docs/phase12-acceptance.md); physical and independent review remain outstanding. The original screenshot gallery remains a historical verified baseline.
+
+[Native terminal](docs/native-terminal.md) · [Project workspace](docs/project-workspace.md) · [Workspace trust](docs/workspace-trust.md) · [SDK roadmap](docs/sdk-roadmap.md) · [Official SDK repository](https://github.com/0xBokare/0xOwl-SDK) (not implemented).
+
+## Phase 12 native development screenshots
+
+Real native acceptance captures, including the original console, local project workspace, Bash terminal, Python/Node execution and preserved terminal placement. See the [complete Phase 12 gallery](docs/assets/phase12-screenshots/README.md) and [acceptance report](docs/phase12-acceptance.md).
+
+![Browser, project and real Bash terminal](docs/assets/phase12-screenshots/browser-project-terminal.webp)
+
+[Verified packaged AppImage terminal screenshot and logs](https://github.com/0xBokare/zero-brouser/actions/runs/50037773584/artifacts/17107958708) · [Unsigned CI AppImage candidate](https://github.com/0xBokare/zero-brouser/actions/runs/50037773584/artifacts/17106644336) · [Build verification and limitations](docs/phase12-acceptance.md).
+
+| Native project and Python | Detached native Bash |
+|---|---|
+| ![Python local script execution](docs/assets/phase12-screenshots/python-execution.webp) | ![Detached terminal](docs/assets/phase12-screenshots/bash-detached.webp) |
+
 ## Application screenshots
 
 ![0xOwl Graphite developer layout with native browser, inspector and terminal](docs/assets/screenshots/developer-layout.webp)
@@ -169,3 +187,7 @@ MIT project license: [LICENSE](LICENSE). Distributed third-party components have
 Developed by **0xBokare** · [GitHub](https://github.com/0xBokare) · [LinkedIn](https://www.linkedin.com/in/0xBokare/).
 
 Repository name remains `zero-brouser` until separately authorized and cleared. [Historical README at Phase 10.3](https://github.com/0xBokare/zero-brouser/blob/ec11e0032200b9feca6293342a60f2b48f4881ff/README.md).
+
+### Phase 12.2 native host terminal qualification
+
+System Terminal is the real Linux shell, not the 0xOwl Console command interpreter. It supports normal host filesystem access, installed tools, manual virtual environments and ordinary sudo/package-manager commands under OS permissions. No command-name whitelist, automatic installations, application-owned elevation or browser SDK credentials. Choose the default account shell or a preferred profile; the explicit mode/profile preference is remembered without starting a process automatically. Run File also accepts an explicitly authorized absolute interpreter path. See [Kali terminal quick start](docs/native-terminal.md), [Phase 12.2 evidence and limitations](docs/phase12-acceptance.md), and [physical checklist](docs/maintainer/physical-testing.md).

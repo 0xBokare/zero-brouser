@@ -134,6 +134,7 @@ jobs:
           sudo chown root:root dist/linux-unpacked/chrome-sandbox
           sudo chmod 4755 dist/linux-unpacked/chrome-sandbox
           xvfb-run -a bash tests/packaged-smoke.sh "$PWD/dist/linux-unpacked/zero-brouser"
+          xvfb-run -a -s '-screen 0 1600x1000x24' bash tests/phase12-packaged-smoke.sh "$PWD/dist/linux-unpacked/zero-brouser" phase12-unpacked
       - run: npm run package:linux
         id: package
         if: ${{ !cancelled() && steps.unpacked.outcome == 'success' }}
@@ -162,6 +163,9 @@ jobs:
           sudo chown root:root squashfs-root/chrome-sandbox
           sudo chmod 4755 squashfs-root/chrome-sandbox
           xvfb-run -a bash tests/packaged-smoke.sh "$PWD/squashfs-root/AppRun"
+      - name: Phase 12 extracted AppImage native PTY execution
+        if: ${{ !cancelled() && steps.extracted.outcome == 'success' }}
+        run: xvfb-run -a -s '-screen 0 1600x1000x24' bash tests/phase12-packaged-smoke.sh "$PWD/squashfs-root/AppRun"
       - name: Build actual Phase 8 unpacked package for default-profile verification
         if: ${{ !cancelled() && steps.extracted.outcome == 'success' }}
         run: |

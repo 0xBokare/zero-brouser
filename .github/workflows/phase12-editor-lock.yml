@@ -1,0 +1,39 @@
+name: Phase 12 editor dependency review
+on:
+  push:
+    branches: [phase-12/native-terminal-project-workspace]
+    paths: [.github/workflows/phase12-editor-lock.yml]
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Resolve exact editor versions without lifecycle execution
+        run: |
+          npm install --package-lock-only --ignore-scripts --save-dev --save-exact codemirror @codemirror/state @codemirror/view @codemirror/language @codemirror/lang-python @codemirror/lang-javascript @codemirror/lang-json @codemirror/lang-html @codemirror/lang-css @codemirror/lang-markdown @codemirror/lang-yaml @codemirror/legacy-modes
+          node scripts/verify-lock.cjs
+          npm audit --json > /tmp/editor-audit.json || test "$?" -eq 1
+          node -e 'console.log("EDITOR_AUDIT "+JSON.stringify(require("/tmp/editor-audit.json").metadata))'
+          node - <<'JS'
+          const fs=require('fs'),crypto=require('crypto');
+          for(const p of ['package.json','package-lock.json']){
+            const data=fs.readFileSync(p),s=data.toString('base64');
+            console.log('EDITOR_LOCK_META '+p+' '+data.length+' '+crypto.createHash('sha256').update(data).digest('hex'));
+            for(let i=0;i<s.length;i+=3072)console.log('EDITOR_LOCK_CHUNK '+p+' '+i/3072+' '+s.slice(i,i+3072));
+          }
+          JS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: editor-dependency-candidate
+          path: |
+            package.json
+            package-lock.json
+          if-no-files-found: error

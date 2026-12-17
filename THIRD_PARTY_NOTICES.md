@@ -29,3 +29,7 @@ Upstream 20251108 resolves to dd6cebedcbddde9c82f89b011e8e1d40b6e43868. Its stat
 
 ## Phase 10.5 delivered archive
 Independent extraction on [49973124403](https://github.com/0xBokare/zero-brouser/actions/runs/49973124403) identifies 914 ASAR members, Zod 4.6.7 MIT with actual LICENSE, and 0xOwl 0.0.1 MIT. Electron 45.8.0, Chromium 156.0.8078.149, Node 24.24.0. Nine top-level notices preserved. See docs/native-component-inventory.md for unresolved static component identity and licensing/source/relink obligations. Not legal clearance.
+
+## Phase 12 editor and PTY
+
+CodeMirror 6 and its Lezer/editor dependency closure are pinned by the npm-generated lock (initial audit: zero reported vulnerabilities). Packaging collects the actual installed MIT license texts and versions into LICENSE.CodeMirror and verifies preservation in the extracted AppImage. The Linux PTY helper is application-owned MIT source and uses the installed system CPython 3; Python is not bundled and its runtime remains a host dependency. No node-pty binary is distributed. Complete native licensing/legal review remains separate.

@@ -1,6 +1,10 @@
 'use strict';
 const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('zero',{
+  localTerminal:request=>ipcRenderer.invoke('zero:local-terminal',request),
+  onLocalTerminalChanged:fn=>{const listener=()=>fn();ipcRenderer.on('zero:local-terminal-changed',listener);return ()=>ipcRenderer.removeListener('zero:local-terminal-changed',listener);},
+  project:request=>ipcRenderer.invoke('zero:project',request),
+  onProjectChanged:fn=>{const listener=()=>fn();ipcRenderer.on('zero:project-changed',listener);return ()=>ipcRenderer.removeListener('zero:project-changed',listener);},
   downloads:(input,expected)=>ipcRenderer.invoke('zero:downloads',input,expected),
   onDownloadsChanged:fn=>{const listener=()=>fn();ipcRenderer.on('zero:downloads-changed',listener);return ()=>ipcRenderer.removeListener('zero:downloads-changed',listener);},
   clearSession:()=>ipcRenderer.invoke('zero:session-clear'),

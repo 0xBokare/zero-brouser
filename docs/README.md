@@ -29,6 +29,10 @@
 | [Security workspace](security/security-workspace.md) | Passive observations and local lab |
 | [Extensions](extension-manager.md) | Reviewed local packages |
 
+## Local development (Phase 12)
+
+[Native terminal](native-terminal.md) · [Terminal profiles](terminal-profiles.md) · [Project workspace](project-workspace.md) · [File explorer](file-explorer.md) · [Code editor](code-editor.md) · [Local script execution](local-script-execution.md) · [Workspace trust](workspace-trust.md) · [SDK roadmap](sdk-roadmap.md) · [ADR 0002](adr-0002-native-terminal-trust-boundary.md).
+
 ## Developer guide
 
 [Development setup](developer-guide/development-setup.md) · [Architecture](developer-guide/architecture.md) · [Source code map](developer-guide/source-code-map.md) · [Diagrams](developer-guide/diagrams.md) · [Browser engine](developer-guide/browser-engine.md) · [Element engine](developer-guide/element-engine.md) · [IPC](developer-guide/ipc-architecture.md) · [Workflows](developer-guide/workflow-engine.md) · [Extension development](developer-guide/extension-development.md) · [Testing](developer-guide/testing.md) · [Packaging](developer-guide/packaging.md).
@@ -50,3 +54,6 @@
 [Physical testing](maintainer/physical-testing.md) · [Acceptance](maintainer/acceptance.md) · [Integration](maintainer/integration-plan.md) · [Documentation audit](maintainer/documentation-audit.md) · [Documentation style](maintainer/documentation-style.md) · [Repository presentation proposal](maintainer/repository-presentation.md) · [Architecture decisions](decisions/README.md) · [History index](history/README.md).
 
 Every CI claim belongs to an exact source revision. The current guides do not supersede security gates or create release authorization.
+
+- [Phase 12 acceptance and evidence](phase12-acceptance.md)
+- [Phase 12 native screenshot gallery](assets/phase12-screenshots/README.md)

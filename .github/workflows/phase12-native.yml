@@ -1,0 +1,68 @@
+name: Phase 12 native local development
+on:
+  push:
+    branches: [phase-12/native-terminal-project-workspace]
+    paths:
+      - src/main/local/**
+      - src/main.cjs
+      - src/preload.cjs
+      - src/renderer/**
+      - src/shared/**
+      - tests/phase12-desktop.cjs
+      - tests/phase12-host-parity.cjs
+      - tests/phase12-sudo-auth.cjs
+      - tests/phase12-sudo-auth.sh
+      - tests/phase12-packaged-smoke.sh
+      - tests/local-*.test.cjs
+      - package.json
+      - package-lock.json
+      - .github/workflows/phase12-native.yml
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Native test syntax preflight
+        run: node --check tests/phase12-sudo-auth.cjs && bash -n tests/phase12-sudo-auth.sh && node --check tests/phase12-host-parity.cjs && node --check tests/phase12-desktop.cjs && node --check tests/local-terminal.test.cjs && node --check tests/local-project.test.cjs && bash -n tests/phase12-packaged-smoke.sh
+      - run: node scripts/verify-lock.cjs && npm ci && npm run typecheck && npm run renderer:build
+      - run: |
+          node node_modules/electron/install.js
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+          sudo apt-get update -qq
+          sudo apt-get install -y openbox wmctrl xdotool scrot zsh fish python3-venv nano vim less procps
+      - name: Require installed optional native shell profiles
+        run: |
+          node -e 'const p=require("./src/main/local/terminal.cjs").profiles(); for(const n of ["default","zsh","fish"])if(!p[n])throw Error("Required shell missing: "+n); console.log(p)'
+      - run: node --test tests/local-terminal.test.cjs tests/local-project.test.cjs
+      - name: Native host shell and disposable package compatibility
+        id: host-parity
+        env:
+          OWL_DISPOSABLE_PACKAGE_TEST: '1'
+        run: timeout --signal=TERM --kill-after=10s 300s node tests/phase12-host-parity.cjs
+      - name: Password-authenticated sudo in disposable accounts
+        if: ${{ !cancelled() && steps.host-parity.outcome == 'success' }}
+        env:
+          OWL_DISPOSABLE_SUDO_TEST: '1'
+        run: timeout --signal=TERM --kill-after=10s 120s bash tests/phase12-sudo-auth.sh
+      - name: Native project chooser, editor, shell, REPL and layout acceptance
+        if: ${{ !cancelled() && steps.host-parity.outcome != 'skipped' }}
+        run: |
+          cpus=$(python3 -c 'import os; print(",".join(map(str,sorted(os.sched_getaffinity(0))[:2])))')
+          xvfb-run -a -s '-screen 0 1600x1000x24' bash -e -c 'openbox >/tmp/owl-phase12-wm.log 2>&1 & for i in $(seq 1 50); do wmctrl -m >/dev/null 2>&1 && break; sleep .1; done; wmctrl -m; taskset -c "$1" timeout --signal=TERM --kill-after=10s 180s ./node_modules/.bin/electron tests/phase12-desktop.cjs' _ "$cpus"
+      - name: Require complete acceptance report
+        run: node -e 'const r=require("./test-diagnostics/phase12-report.json"); if(r.stages.length!==7)process.exit(1); console.log(JSON.stringify(r))'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: phase12-native-diagnostics
+          path: test-diagnostics/
+          if-no-files-found: warn
