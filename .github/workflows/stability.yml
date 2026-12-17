@@ -15,6 +15,7 @@ on:
       - src/main/browser/session-restore.cjs
       - scripts/stability.sh
       - .github/workflows/stability.yml
+      - scripts/asar-inventory.cjs
   workflow_dispatch:
     inputs:
       cycles:

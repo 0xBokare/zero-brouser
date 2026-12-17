@@ -8,7 +8,7 @@ Browser-first native shell, tabs/privacy/history/bookmarks, reviewed downloads/u
 
 ## Current
 
-Phase 10.3 release freeze and acceptance: resolve remaining security/runtime/native license, physical printer/device, accessibility and independent reviews, legal/name and authorized provenance/integration. Phase 10.4 professional documentation and contributor experience. See [current acceptance](docs/release/release-readiness.md).
+Phase 10.5 final closure: native scope, archive inventory, print comparison, documentation and reviewer handoff. Remaining security/runtime/native licensing, physical printer/device, accessibility, independent reviews, legal/name and authorized provenance/integration block public alpha. See [final acceptance](docs/release/final-acceptance.md).
 
 ## Explicitly deferred
 

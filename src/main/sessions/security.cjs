@@ -2,8 +2,8 @@
 const configured=new WeakSet();
 function secureSession(session,policy){
  if(configured.has(session))return;
- session.setPermissionRequestHandler((c,p,callback,d)=>policy?policy.permissions.request(c,p,callback,d):callback(false));
- session.setPermissionCheckHandler((c,p,o,d)=>policy?policy.permissions.check(c,p,o,d):false);
+ session.setPermissionRequestHandler((c,p,callback,d)=>policy&&p==='notifications'?policy.permissions.request(c,p,callback,d):callback(false));
+ session.setPermissionCheckHandler((c,p,o,d)=>policy&&p==='notifications'?policy.permissions.check(c,p,o,d):false);
  // Explicitly deny independent hardware-selection and screen-capture routes.
  // Electron's normal permission handlers are not a substitute for these API hooks.
  session.setDevicePermissionHandler(()=>false);

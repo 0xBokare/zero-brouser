@@ -42,7 +42,7 @@
 
 ## Release and compatibility
 
-[Current verified candidate](release/current-candidate.md) · [Readiness](release/release-readiness.md) · [Provenance](release/release-provenance.md) · [Compatibility](release/compatibility.md) · [Native inventory](release/native-component-inventory.md) · [Known issues](release/known-issues.md) · [Runtime advisories](runtime-vulnerability-review.md).
+[Current verified candidate](release/current-candidate.md) · [Final acceptance](release/final-acceptance.md) · [Readiness](release/release-readiness.md) · [Provenance](release/release-provenance.md) · [Compatibility](release/compatibility.md) · [Native inventory](release/native-component-inventory.md) · [Known issues](release/known-issues.md) · [Runtime advisories](runtime-vulnerability-review.md).
 
 ## Maintainer and historical records
 

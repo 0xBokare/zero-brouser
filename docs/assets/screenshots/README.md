@@ -50,4 +50,38 @@ Local declarative extension catalog and reviewed installation controls. Original
 
 Committed synthetic table dataset showing producer and row/column counts. Original: `zero-phase7-dataset-workspace.png`; 1000×700; 40348 bytes. SHA-256: `cef82f0f08dde6f1aeb46fe7f79bb8479f81aece96f94306306ce187fa22ff3e`.
 
-Additional settings, downloads, PDF and printing imagery is not yet published here. Driver, physical, device and accessibility limitations remain as described in [release compatibility](../../release/compatibility.md).
+ Driver, physical, device and accessibility limitations remain as described in [release compatibility](../../release/compatibility.md).
+
+## Phase 10.5 additional captures
+
+Verified source `34a0ce7a412627636247609b6572f607ec556a9d`, [native run 49970251698](https://github.com/0xBokare/zero-brouser/actions/runs/49970251698), diagnostics artifact 17077977649, [review run 49974816164](https://github.com/0xBokare/zero-brouser/actions/runs/49974816164). All four visually reviewed, synthetic local fixtures only. Blank first print-dialog capture was rejected rather than advertised as useful.
+
+### downloads
+
+![Completed synthetic download and Downloads panel](downloads.webp)
+
+Original: `phase101-download-completed.png`; 1600×900; 31414 bytes; SHA-256 `b4aed4e7dd62e104dd36c1671a9f3f621871986680a0c38a26acd4f3221c38fa`.
+
+### pdf-viewer
+
+![Chromium native PDF viewer on two-page local fixture](pdf-viewer.webp)
+
+Original: `phase101-pdf-native-page1.png`; 1600×900; 14568 bytes; SHA-256 `3f739d6ea4104cb430525cd4a9f05031b18907e6b0ea47257300a67a82fed174`.
+
+### settings
+
+![Light theme Settings and terminal workspace](settings.webp)
+
+Original: `zero-settings-light.png`; 1200×850; 53102 bytes; SHA-256 `386b5d90c2299929ff404a79a990fb4e5ce12f01cbb71c359e6b5ba679e6bd5e`.
+
+### site-permissions
+
+![Site information showing notification permission and camera, microphone, geolocation blocked](site-permissions.webp)
+
+Original: `phase101-site-info.png`; 1600×900; 38126 bytes; SHA-256 `07545732446645217bcd3be066b4e5ca041f4c542a5df59e26bdd649541a51c2`.
+
+### Printing (virtual printer)
+
+![Native system print dialog on synthetic Unicode and table fixture](printing.webp)
+
+Source `0b4d804a70a60d4bd74d35e815c7bb9a1c2e3d8a`; [targeted run](https://github.com/0xBokare/zero-brouser/actions/runs/49973124543), artifact 17079122013, [review](https://github.com/0xBokare/zero-brouser/actions/runs/49975187278). Original phase102-virtual-print-dialog.png; 1600×900; 28446 bytes; SHA-256 `b84f44c5ed89bbdf67a57718bbfa043abab95e74cbde7b8c80f991c501914443`. Actual virtual CUPS native dialog, not a physical printer result. Visually inspected; no private data.

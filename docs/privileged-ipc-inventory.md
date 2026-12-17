@@ -31,3 +31,6 @@ Source reviewed at fb1854e064c3e2f960baeacc2b8b72233c86e293: handlers.cjs, contr
 | zero:workflow-library | M/W | strict action union, UUID | W visible+expected, private denied, import/export recheck | workflow store/import/export; reject | workflows/desktop |
 
 Outbound zero:state, zero:downloads-changed, zero:chrome-shortcut, zero:terminal-prefill are separate from inbound privilege. No raw ipcRenderer exposed. Main command/library/settings retain some optional expected contexts; inspect stale/focus behaviors in full review.
+
+## Phase 10.5 follow-up
+26 routes retained; no added privileged endpoint. Session request/check delegates notifications only. [Native scope run 49974708860](https://github.com/0xBokare/zero-brouser/actions/runs/49974708860) at ec11e003 passed all ten controlled normal/private contexts; bridge/require/process absent; stale document IPC rejected. [Internal review](security-review-phase-10.5.md). Independent review still required.

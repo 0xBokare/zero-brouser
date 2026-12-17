@@ -1,7 +1,7 @@
 name: Documentation screenshot review
 on:
   push:
-    branches: [phase-10.4/professional-documentation]
+    branches: [phase-10.5/final-closure]
     paths: [.github/workflows/documentation-screenshots.yml]
 permissions:
   contents: read
@@ -16,20 +16,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$GITHUB_REPOSITORY" = '0xBokare/zero-brouser'
-          gh api repos/$GITHUB_REPOSITORY/actions/runs/49966126940 > /tmp/verified-run.json
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17077230470 > /tmp/verified-artifact.json
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/49973124543 > /tmp/verified-run.json
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17079122013 > /tmp/verified-artifact.json
           python3 - <<'PY'
           import json
           r=json.load(open('/tmp/verified-run.json')); a=json.load(open('/tmp/verified-artifact.json'))
-          assert r['head_sha']=='f68ac8bc91ccbbd38c760f28abd06f7789fcc7c9' and r['conclusion']=='success'
-          assert a['name']=='stabilization-diagnostics' and a['workflow_run']['id']==r['id'] and not a['expired']
+          assert r['head_sha']=='0b4d804a70a60d4bd74d35e815c7bb9a1c2e3d8a' and r['conclusion']=='success'
+          assert a['name']=='targeted-printer-diagnostics' and a['workflow_run']['id']==r['id'] and not a['expired']
           PY
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
           repository: 0xBokare/zero-brouser
-          run-id: 49966126940
-          name: stabilization-diagnostics
+          run-id: 49973124543
+          name: targeted-printer-diagnostics
           path: /tmp/verified-diagnostics
       - name: Select only synthetic fixture images for review
         run: |
@@ -39,16 +39,7 @@ jobs:
           import base64,hashlib,pathlib
           from PIL import Image
           root=pathlib.Path('/tmp/verified-diagnostics')
-          names={
-            'browser-overview':'zero-phase8-browser-only.png',
-            'terminal-workspace':'0xowl-phase9-terminal-docked.png',
-            'element-inspector':'zero-phase8-dom.png',
-            'network-monitor':'zero-phase5-network.png',
-            'security-workspace':'zero-phase5-security.png',
-            'workflows':'zero-phase4-workflows.png',
-            'extensions':'zero-phase6-extension-manager.png',
-            'datasets':'zero-phase7-dataset-workspace.png',
-          }
+          names={'printing':'phase102-virtual-print-dialog.png'}
           for name,original in names.items():
             matches=list(root.rglob(original))
             if len(matches)!=1:

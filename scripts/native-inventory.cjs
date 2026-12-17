@@ -42,7 +42,8 @@ async function inventoryAppImage(image,expectedOffset=null){
   cp.execFileSync('unsquashfs',['-o',String(offset),'-d',path.join(temp,'root'),image],{timeout:120000,stdio:'ignore'});
   const result=await scanExtracted(path.join(temp,'root'));
   for(const required of ['zero-brouser','chrome-sandbox','resources/app.asar','AppRun'])if(!result.files.some(f=>f.path===required&&f.type==='file'))throw Error('Missing distributed component: '+required);
-  return {schemaVersion:1,artifactSha256:await sha256(image),runtime:{tag:runtime.tag,source:runtime.url,sha256:prefix,bytes:offset,license:'NOASSERTION'},electronArchive:{version:electron.version,source:electron.url,sha256:electron.sha256},...result,limitations:'Actual extracted file hashes, ELF build identifiers, SONAME/NEEDED entries and symlink targets; app.asar hashed as a container. Host dependencies and static bundled component versions/licenses remain unasserted.'};
+  const archive=require('./asar-inventory.cjs').inventoryAsar(path.join(temp,'root','resources/app.asar'));
+  return {schemaVersion:1,archive,artifactSha256:await sha256(image),runtime:{tag:runtime.tag,source:runtime.url,sha256:prefix,bytes:offset,license:'NOASSERTION'},electronArchive:{version:electron.version,source:electron.url,sha256:electron.sha256},...result,limitations:'Actual extracted file hashes, ELF build identifiers, SONAME/NEEDED entries and symlink targets; app.asar hashed as a container and bounded read-only member inventory. Host dependencies and static bundled component versions/licenses remain unasserted.'};
  }finally{fs.rmSync(temp,{recursive:true,force:true});}
 }
 module.exports={scanExtracted,inventoryAppImage,kind};

@@ -14,6 +14,6 @@ Remote guest WebContentsView has Chromium sandbox, context isolation, web securi
 
 Residual risks: native input races, untrusted page text, plaintext local profile, incomplete component/advisory review, irreversible dispatched actions, driver/platform differences. Private browsing is not anonymity. Do not use real sensitive accounts in experimental builds. Full/prod npm audit zero at a verified revision is not native vulnerability assurance.
 
-[Threat model](docs/security/threat-model.md) · [Permissions](docs/security/permissions.md) · [Trust boundaries](docs/security/trust-boundaries.md) · [Internal review](docs/security-review-phase-10.3.md) · [Release gates](docs/release/release-readiness.md).
+[Threat model](docs/security/threat-model.md) · [Permissions](docs/security/permissions.md) · [Trust boundaries](docs/security/trust-boundaries.md) · [Internal review](docs/security-review-phase-10.5.md) · [Release gates](docs/release/final-acceptance.md).
 
 Historical security policy: [exact prior revision](https://github.com/0xBokare/zero-brouser/blob/f68ac8bc91ccbbd38c760f28abd06f7789fcc7c9/SECURITY.md).

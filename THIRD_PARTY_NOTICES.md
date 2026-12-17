@@ -26,3 +26,6 @@ Electron 45.8.0 / Chromium 156.0.8078.149 / embedded Node 24.24.0 replace the hi
 ## Runtime source recipe follow-up (2026-12-17)
 
 Upstream 20251108 resolves to dd6cebedcbddde9c82f89b011e8e1d40b6e43868. Its static link recipe and declared source archive SHA-256 values for libfuse 3.15.0 and squashfuse 0.5.2 are documented in docs/native-component-inventory.md. The libfuse mount.c modification must be included in corresponding-source reconciliation. Alpine 3.21 Docker recipe installs unversioned musl/zstd/zlib/mimalloc packages; exact linked identities remain unverified. This is source evidence, not completed source delivery or legal clearance.
+
+## Phase 10.5 delivered archive
+Independent extraction on [49973124403](https://github.com/0xBokare/zero-brouser/actions/runs/49973124403) identifies 914 ASAR members, Zod 4.6.7 MIT with actual LICENSE, and 0xOwl 0.0.1 MIT. Electron 45.8.0, Chromium 156.0.8078.149, Node 24.24.0. Nine top-level notices preserved. See docs/native-component-inventory.md for unresolved static component identity and licensing/source/relink obligations. Not legal clearance.

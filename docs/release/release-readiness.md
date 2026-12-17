@@ -1,16 +1,3 @@
 # Release readiness
 
-0xOwl 0.0.1 is an internal candidate. See [verified artifact](current-candidate.md), [authoritative acceptance matrix](../phase-10.3.md), [historical readiness record](../release-readiness.md).
-
-| Gate | Current status |
-|---|---|
-| Phase 10.3 exact automated/native/package retrieval | Passed |
-| Camera/mic/geolocation positive support | Explicitly deferred; production denial required |
-| Complete security/native vulnerability review | Partial |
-| Full accessibility/Orca and physical OS/scaling | Partial/not tested |
-| Physical Kali/FUSE and actual printer | Not tested |
-| Independent security/accessibility | Blocked |
-| Linked native licensing and legal/name clearance | Partial/blocked |
-| Signing/attestation, integration, rename, publication | Not authorized |
-
-Do not advertise alpha readiness until remaining gates are explicitly accepted. No version bump or published release.
+**Blocked for public alpha.** The single current decision record is [final acceptance](final-acceptance.md). [Current verified internal candidate](current-candidate.md) records the exact qualified source/bytes. Earlier phase records are historical. 0xOwl remains 0.0.1; proposed 0.1.0-alpha.1 is not released. No merge, rename, signing, attestation, tag, version bump or publication authorized. Do not infer authority from green CI.

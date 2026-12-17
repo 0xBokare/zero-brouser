@@ -1,8 +1,9 @@
 name: Phase 10.2 targeted acceptance
 on:
   push:
-    branches: [phase-10.2/final-acceptance-integration, phase-10.3/release-freeze-integration]
+    branches: [phase-10.2/final-acceptance-integration, phase-10.3/release-freeze-integration, phase-10.5/final-closure]
     paths:
+      - scripts/asar-inventory.cjs
       - package.json
       - package-lock.json
       - tests/browser-native.cjs

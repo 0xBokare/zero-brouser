@@ -55,7 +55,7 @@ jobs:
           name='0xOwl-0.0.1-linux-x64.AppImage'
           m=json.loads((root/'release-manifest.json').read_text())
           assert m['sourceRevision']==os.environ['SELECTED']==os.environ['GITHUB_SHA']
-          assert m['buildRevision']==os.environ['GITHUB_SHA']
+          assert m['buildRevision']==m['requestedRevision']==os.environ['GITHUB_SHA']
           assert m['platform']=='linux' and m['architecture']=='x64' and m['version']=='0.0.1'
           assert len(m['artifacts'])==1
           a=m['artifacts'][0]
@@ -74,4 +74,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SELECTED: ${{ inputs.revision }}
         run: |
-          gh attestation verify candidate/0xOwl-0.0.1-linux-x64.AppImage --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release-attestation.yml" --source-ref refs/heads/main --source-digest "$SELECTED" --deny-self-hosted-runners
+          gh attestation verify candidate/0xOwl-0.0.1-linux-x64.AppImage --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release-attestation.yml" --source-ref refs/heads/main --source-digest "$SELECTED" --deny-self-hosted-runners --predicate-type https://slsa.dev/provenance/v1

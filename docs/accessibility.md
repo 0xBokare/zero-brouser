@@ -20,3 +20,6 @@ Extended CI 49815386567 passed sampled X11 layouts at requested 1024x768,1280x72
 ## Phase 10.3
 
 Existing four-size sampled focus/AX/contrast evidence remains revision-specific. Re-run extended workflow on Electron 45.8.0. No Orca speech verification, OS scaling or independent review yet; keyboard traps, reduced motion, selected tab announcements, terminal/docked/floating, menus and error announcements need full matrix. Formal certification not claimed.
+
+## Phase 10.5 qualification boundary
+Previous extended sampled AX, keyboard focus and contrast remain revision-bound, not WCAG conformance certification. Real Orca speech, exhaustive tasks, physical display scaling and desktop integration require independent testing. Detached-view permission timeout is not accessibility evidence. See [physical checklist](maintainer/physical-testing.md) and [final acceptance](release/final-acceptance.md).

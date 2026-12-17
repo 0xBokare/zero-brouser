@@ -1,8 +1,10 @@
 name: Extended browser compatibility (synthetic and public)
 on:
   push:
-    branches: [phase-10.1/essential-browser-features, phase-10.2/final-acceptance-integration, phase-10.3/release-freeze-integration]
+    branches: [phase-10.1/essential-browser-features, phase-10.2/final-acceptance-integration, phase-10.3/release-freeze-integration, phase-10.5/final-closure]
     paths:
+      - scripts/asar-inventory.cjs
+      - tests/phase105-scope-probe.cjs
       - package.json
       - package-lock.json
       - src/main/sessions/security.cjs
@@ -68,6 +70,9 @@ jobs:
       - name: Browser chrome accessibility probe
         if: ${{ !cancelled() }}
         run: xvfb-run -a -s '-screen 0 1920x1080x24' bash -e -c 'openbox >/tmp/owl-ax-wm.log 2>&1 & for i in $(seq 1 50); do wmctrl -m >/dev/null 2>&1 && break; sleep .1; done; wmctrl -m; timeout --signal=TERM --kill-after=5s 100s ./node_modules/.bin/electron tests/accessibility-probe.cjs'
+      - name: Production device denial in normal, private, embedded and background contexts
+        if: ${{ !cancelled() }}
+        run: xvfb-run -a -s '-screen 0 1280x720x24' bash -e -c 'openbox >/tmp/owl-scope-wm.log 2>&1 & for i in $(seq 1 50); do wmctrl -m >/dev/null 2>&1 && break; sleep .1; done; wmctrl -m; timeout --signal=TERM --kill-after=5s 135s ./node_modules/.bin/electron tests/phase105-scope-probe.cjs'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

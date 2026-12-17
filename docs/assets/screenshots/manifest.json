@@ -76,6 +76,71 @@
       "sha256": "cef82f0f08dde6f1aeb46fe7f79bb8479f81aece96f94306306ce187fa22ff3e",
       "alt": "Committed synthetic table dataset showing producer and row/column counts",
       "blob": "b0dd2038888a5a2730cac05a8244b8539a57ea24"
+    },
+    {
+      "path": "downloads.webp",
+      "original": "phase101-download-completed.png",
+      "dimensions": "1600×900",
+      "bytes": 31414,
+      "sha256": "b4aed4e7dd62e104dd36c1671a9f3f621871986680a0c38a26acd4f3221c38fa",
+      "alt": "Completed synthetic download and Downloads panel",
+      "blob": "84cb2ed3146e971c7438e56d90fe60485cccff00",
+      "sourceRevision": "34a0ce7a412627636247609b6572f607ec556a9d",
+      "sourceRun": 49970251698,
+      "sourceArtifact": 17077977649,
+      "reviewRun": 49974816164
+    },
+    {
+      "path": "pdf-viewer.webp",
+      "original": "phase101-pdf-native-page1.png",
+      "dimensions": "1600×900",
+      "bytes": 14568,
+      "sha256": "3f739d6ea4104cb430525cd4a9f05031b18907e6b0ea47257300a67a82fed174",
+      "alt": "Chromium native PDF viewer on two-page local fixture",
+      "blob": "03977834eec7e91d103870920266d9de3c048a27",
+      "sourceRevision": "34a0ce7a412627636247609b6572f607ec556a9d",
+      "sourceRun": 49970251698,
+      "sourceArtifact": 17077977649,
+      "reviewRun": 49974816164
+    },
+    {
+      "path": "settings.webp",
+      "original": "zero-settings-light.png",
+      "dimensions": "1200×850",
+      "bytes": 53102,
+      "sha256": "386b5d90c2299929ff404a79a990fb4e5ce12f01cbb71c359e6b5ba679e6bd5e",
+      "alt": "Light theme Settings and terminal workspace",
+      "blob": "c151013302c17289c891779e9faeea54aecb922d",
+      "sourceRevision": "34a0ce7a412627636247609b6572f607ec556a9d",
+      "sourceRun": 49970251698,
+      "sourceArtifact": 17077977649,
+      "reviewRun": 49974816164
+    },
+    {
+      "path": "site-permissions.webp",
+      "original": "phase101-site-info.png",
+      "dimensions": "1600×900",
+      "bytes": 38126,
+      "sha256": "07545732446645217bcd3be066b4e5ca041f4c542a5df59e26bdd649541a51c2",
+      "alt": "Site information showing notification permission and camera, microphone, geolocation blocked",
+      "blob": "2bf3d2aeb49c591e4574be4463e422e4c84c3ead",
+      "sourceRevision": "34a0ce7a412627636247609b6572f607ec556a9d",
+      "sourceRun": 49970251698,
+      "sourceArtifact": 17077977649,
+      "reviewRun": 49974816164
+    },
+    {
+      "path": "printing.webp",
+      "original": "phase102-virtual-print-dialog.png",
+      "dimensions": "1600×900",
+      "bytes": 28446,
+      "sha256": "b84f44c5ed89bbdf67a57718bbfa043abab95e74cbde7b8c80f991c501914443",
+      "alt": "Native system print dialog with virtual OwlFixture printer over synthetic Unicode and table fixture",
+      "blob": "0fd9089152bd3fe86258765d298eb5a69f877573",
+      "sourceRevision": "0b4d804a70a60d4bd74d35e815c7bb9a1c2e3d8a",
+      "sourceRun": 49973124543,
+      "sourceArtifact": 17079122013,
+      "reviewRun": 49975187278
     }
   ]
 }

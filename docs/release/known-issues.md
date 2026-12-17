@@ -8,4 +8,4 @@
 - Private exports/downloads/print remain on disk; local profile unencrypted.
 - Static native attribution/advisory reconciliation, trademark and authorized provenance/integration still open.
 
-See [detailed known issues](../known-issues.md), [release readiness](release-readiness.md) and [troubleshooting](../troubleshooting.md).
+See [detailed known issues](../known-issues.md), [final acceptance](final-acceptance.md) and [troubleshooting](../troubleshooting.md).

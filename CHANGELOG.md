@@ -17,6 +17,13 @@ All entries describe unreleased development; no public version has been publishe
 - Maintainer-approved first-alpha camera/microphone/geolocation deferrals; production remains denied.
 - Existing approved branding, version, profile, workflow and extension formats unchanged.
 
+### Phase 10.5 closure
+
+- Restrict session delegation to notifications; preserve explicit first-alpha deferrals.
+- Inventory 914 actual ASAR members and validate independent retrieval/SPDX hashes.
+- Compare direct PDF and virtual CUPS, verify ten native denial contexts and 20 real examples, publish 13 genuine captures with provenance.
+- Consolidate acceptance matrix and maintainer/reviewer handoff; no public release, version change or integration.
+
 ### Verification
 
 Exact Phase 10.3 source f68ac8bc91ccbbd38c760f28abd06f7789fcc7c9: 174/174 tests, push and PR CI, 300-cycle stability, native package retrieval. [Evidence](docs/release/current-candidate.md). Phase 10.4 documentation checks have their own revision.
