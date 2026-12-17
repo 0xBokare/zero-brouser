@@ -19,3 +19,11 @@ Phase 10 baseline 7cbbf06 green (153/12/300); new feature CI separate. Download 
 ## Current status — Phase 10.2
 
 The Phase 10 and early 10.1 notes above are historical, not current restrictions on successfully tested functionality. At de290296eee5befaaebc5a288ef469f46144309d, general reviewed downloads (including 12 repeated), native single/multiple/private uploads and GTK drag/drop, PDF render/search/select/copy/reviewed save/print cancellation, root-only session restoration and fixture playback/F11 passed. No automatic popups or HTTP auth; no device access or real geolocation, no verified ordinary webpage or physical printing, no universal codec/DRM support. Physical Kali, complete accessibility, independent security, legal and signing/provenance remain release gates. See phase-10.2-audit.md. No release authorization.
+
+## Phase 10.3 current
+
+Native printing is verified virtually at f7479c4, not physical; CUPS Unicode extraction may be garbled. Camera/mic/location remain denied; deferrals approved 2026-12-17. Electron 45.7.0 baseline superseded by 45.8.0 security release; new runtime CI/advisory review pending. See authoritative phase-10.3.md for remaining gates.
+
+## Approved first-alpha limitations
+
+Maintainer decision recorded 2026-12-17 (0xBokare): camera, microphone and geolocation are explicitly deferred for the first alpha of 0xOwl 0.0.1. Production access remains denied in normal and private sessions; no provider, credentials, synthetic devices or coordinates are enabled. This is a scope decision, not positive-device qualification or a waiver of denial regressions. Reopening requires separate approval and safe lifecycle qualification. No authorization to merge, rename, sign, attest, tag or publish.

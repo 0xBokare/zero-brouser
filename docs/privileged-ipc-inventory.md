@@ -1,0 +1,33 @@
+# Privileged IPC inventory — Phase 10.3
+Source reviewed at fb1854e064c3e2f960baeacc2b8b72233c86e293: handlers.cjs, contracts.cjs, script-library.cjs, workflow-library.cjs, preload.cjs, layout.cjs, main.cjs. All routes require exact registered local WebContents and its main frame, never guest/subframe. M=main, W=workspace, T=terminal. Named tests cover relevant surface, not every failure branch.
+
+| Channel | Sender | Input | Capability/scope | Side effect / failure | Regression |
+|---|---|---|---|---|---|
+| zero:downloads | M | nullable action, expected | focus for changes, exact doc | list/cancel/open/save; reject | browser-native |
+| zero:chrome-action | M | action enum, expected | focus/doc | mute/fullscreen/reopen/print; reject/false | browser-native, printing |
+| zero:site-info | M | expected | doc, recheck after cookie count | sanitized info; reject | browser-native |
+| zero:site-clear | M | expected | focus, confirm, doc/origin, no jobs | scoped storage clear; reject/false | browser-native |
+| zero:session-clear | M | none | focus | reset session; reject | browser-session |
+| zero:site-reset | M | expected | focus/doc | revoke notification; reject | browser-native |
+| zero:layout | M/W/T | strict action union | role restrictions, closing | layout persistence/windows; reject | phase8 |
+| zero:browser-menu | M | bounded point | focus, print callback doc | native menu; reject | browser-native |
+| zero:find-page | M | text/direction, expected | focus/doc, no jobs | find; timeout/reject | browser-native |
+| zero:clear-find | M | expected | doc | clear selection; reject | browser-native |
+| zero:exit | M | none | trusted main | close | desktop/shutdown |
+| zero:edit | M/W/T | edit enum | focused contents | native edit; reject | phase8 |
+| zero:terminal-history | M/T | null/safe line, expected | doc, private no history | bounded transient history; reject | terminal tests |
+| zero:terminal-prefill | M/W | printable command, expected | doc, role | send text, not execution; reject | new IPC unit |
+| zero:command | M/W/T | bounded line, expected for tools | visible tools, executor authorization | structured command result/reject | desktop/workflows/extensions |
+| zero:get-state | M/W/T | none | role | snapshot; reject | desktop |
+| zero:get-commands | M/W/T | none | role | help; reject | desktop |
+| zero:paste | M/W/T | none | focus, doc recheck | read max 4096; reject | phase8 |
+| zero:get-settings | M/W/T | none | role | read; reject | desktop |
+| zero:save-settings | M | strict settings | zoom blocked during jobs | persist/zoom; reject | settings/desktop |
+| zero:get-library | M | none | main | read history/bookmarks; reject | desktop |
+| zero:library-action | M | enum, optional expected | private/retiring denied; cache no jobs | clear/bookmark; reject | desktop/browser-native |
+| zero:copy | M/W/T | bounded string | focus | clipboard write; reject | phase8 |
+| zero:bounds | M | bounded rect | active, main | clamp; invalid ignored | IPC/phase8 |
+| zero:script-library | M/W | strict action union, UUID | W visible+expected, private denied, import/export recheck | draft store/import/export; reject | scripts/desktop |
+| zero:workflow-library | M/W | strict action union, UUID | W visible+expected, private denied, import/export recheck | workflow store/import/export; reject | workflows/desktop |
+
+Outbound zero:state, zero:downloads-changed, zero:chrome-shortcut, zero:terminal-prefill are separate from inbound privilege. No raw ipcRenderer exposed. Main command/library/settings retain some optional expected contexts; inspect stale/focus behaviors in full review.

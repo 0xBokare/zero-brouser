@@ -21,9 +21,10 @@ const defaults=Object.freeze({homepage:'https://duckduckgo.com/',startupMode:'ne
 const expectedContextSchema=z.strictObject({tabId:z.number().int().positive(),documentId:z.string().min(1).max(256)});
 function requireContext(tab,input){if(input===undefined)return;const expected=expectedContextSchema.parse(input);if(tab.id!==expected.tabId||tab.refs.document!==expected.documentId)throw Error('Active document changed before dispatch');}
 const commandSchema=z.string().min(1).max(4096);
+const prefillSchema=commandSchema.refine(value=>!/[\x00-\x1f\x7f]/.test(value),'Invalid prefill');
 const boundsSchema=z.strictObject(Object.fromEntries(['x','y','width','height'].map(k=>[k,z.number().int().min(0).max(9999)])));
 const entrySchema=z.strictObject({url:webURL,title:z.string().max(200),visitedAt:z.number().int().nonnegative()});
 const librarySchema=z.strictObject({history:z.array(entrySchema).max(500),bookmarks:z.array(entrySchema).max(500)});
 const libraryActionSchema=z.enum(['toggle-bookmark','clear-history','clear-bookmarks','clear-cache']);
 const copySchema=z.string().max(100000);
-module.exports={requireContext,settingsSchema,defaults,commandSchema,boundsSchema,librarySchema,libraryActionSchema,copySchema,webURL};
+module.exports={requireContext,settingsSchema,defaults,commandSchema,prefillSchema,boundsSchema,librarySchema,libraryActionSchema,copySchema,webURL};

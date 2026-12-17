@@ -1,8 +1,10 @@
 name: Phase 10.2 targeted acceptance
 on:
   push:
-    branches: [phase-10.2/final-acceptance-integration]
+    branches: [phase-10.2/final-acceptance-integration, phase-10.3/release-freeze-integration]
     paths:
+      - package.json
+      - package-lock.json
       - tests/browser-native.cjs
       - tests/configure-virtual-printer.sh
       - src/main/browser/printing.cjs

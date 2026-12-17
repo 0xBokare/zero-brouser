@@ -21,7 +21,7 @@
     "test:browser": "npm run renderer:build && electron tests/browser-native.cjs"
   },
   "devDependencies": {
-    "electron": "45.7.0",
+    "electron": "45.8.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "@types/react": "19.3.4",

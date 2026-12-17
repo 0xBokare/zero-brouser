@@ -72,6 +72,9 @@ async function main(){await listen();require('../src/main.cjs');await app.whenRe
    const actual=await until(()=>page.executeJavaScript('window.deviceDenialResults?.location!==undefined?window.deviceDenialResults:null'),20000);
    assert.deepEqual(actual,{camera:'NotAllowedError',microphone:'NotAllowedError',combined:'NotAllowedError',location:1});
    await page.executeJavaScript('document.querySelector("#device-denial").remove()');
+   await page.executeJavaScript(`(()=>{const b=document.createElement('button');b.id='display-denial';b.textContent='Request display capture';document.body.prepend(b);b.onclick=async()=>{try{const stream=await navigator.mediaDevices.getDisplayMedia({video:true});stream.getTracks().forEach(t=>t.stop());window.displayDenial='UNEXPECTED_GRANT';}catch(e){window.displayDenial=e.name;}}})()`);
+   await click('#display-denial');const denied=await until(()=>page.executeJavaScript('window.displayDenial||null'),10000);assert(['NotAllowedError','AbortError'].includes(denied),'Display capture must fail closed: '+denied);
+   await page.executeJavaScript('document.querySelector("#display-denial").remove()');
   };
   const old=(await context()).tabId,oldPage=page;
   await verifyDenied();

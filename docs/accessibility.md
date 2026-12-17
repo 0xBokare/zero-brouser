@@ -16,3 +16,7 @@ Use synthetic fixtures and sanitized screenshots. For each finding record ID, ex
 ## 2026-12-16 measured continuation
 
 Extended CI 49815386567 passed sampled X11 layouts at requested 1024x768,1280x720,1366x768,1920x1080 (last actual 1919x1079), 11 named controls each, visible solid 2px focus, omnibox, site-information/download keyboard access and Escape focus restoration. Chromium AX samples named region, address combobox and downloads button. Dark text/muted/focus contrast 14.64/5.62/12.90:1; light 14.65/6.39/5.41:1. Improved panel focus, explicit blocked device states, notification expiry and named download progress. Sampled evidence only: full keyboard paths, reduced motion, scaling, Orca and independent assessment remain open.
+
+## Phase 10.3
+
+Existing four-size sampled focus/AX/contrast evidence remains revision-specific. Re-run extended workflow on Electron 45.8.0. No Orca speech verification, OS scaling or independent review yet; keyboard traps, reduced motion, selected tab announcements, terminal/docked/floating, menus and error announcements need full matrix. Formal certification not claimed.

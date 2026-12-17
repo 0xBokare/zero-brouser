@@ -37,3 +37,13 @@ Verified 7cbbf06c6bfefd5a7ba23461e48324671612bfb2; 153 tests, 12 native stages, 
 ## Current final-acceptance baseline
 
 Phase 10.1 de290296eee5befaaebc5a288ef469f46144309d exact push 49799309914 and PR 49799322033 passed; extended 49799309911 passed four PDF probes. 163 tests, 27 native stages, four restart checks, 12 repeated downloads, profile/sandbox/package/SPDX/retrieval. Candidate 16999023056, prior SHA256 f434968e83819f2c76c3974d528c99c29c4e2c70c2708bc5ae5c74876ffdf1a5. Stability 300/300 at b41966cd (not new changes). Phase 10.2 draft is partial; no new qualified artifact, hardware evidence, independent reviews or release authorization at source-writing time. See phase-10.2.md and audit for current gates.
+
+## Current Phase 10.3 freeze
+
+Authoritative status: phase-10.3.md. f7479c4 baseline passed but Electron 45.8.0 security upgrade requires new qualification. Product remains 0.0.1, no alpha version bump. No public release, merge, signing or rename.
+
+## Approved alpha scope decision — 2026-12-17
+
+Maintainer decision recorded 2026-12-17 (0xBokare): camera, microphone and geolocation are explicitly deferred for the first alpha of 0xOwl 0.0.1. Production access remains denied in normal and private sessions; no provider, credentials, synthetic devices or coordinates are enabled. This is a scope decision, not positive-device qualification or a waiver of denial regressions. Reopening requires separate approval and safe lifecycle qualification. No authorization to merge, rename, sign, attest, tag or publish.
+
+These deferrals remove positive camera/microphone/geolocation qualification from first-alpha gates, but not production default-denial regression requirements. All other release gates remain in effect; see phase-10.3.md.

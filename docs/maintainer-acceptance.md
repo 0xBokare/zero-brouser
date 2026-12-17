@@ -67,3 +67,13 @@ Use updated physical-testing.md report template. Native download/upload, permiss
 ## Phase 10.2
 
 Use physical-acceptance-phase-10.2.md to record actual revision-bound Kali, FUSE, device, printer, display/accessibility, profile and performance results. No hardware result prefilled. Independent review, name/legal, supply chain, integration and explicit publication authorization remain separate gates.
+
+## Phase 10.3 physical package (not signed off)
+
+See physical-acceptance-phase-10.3.md for commands, disposable profile, rollback and bug report. Use only an explicitly qualified exact revision from phase-10.3.md; do not use superseded Electron 45.7.0 candidate for public browsing. No physical results, review, deferral or release approvals recorded.
+
+## Scope approval — 2026-12-17
+
+Maintainer decision recorded 2026-12-17 (0xBokare): camera, microphone and geolocation are explicitly deferred for the first alpha of 0xOwl 0.0.1. Production access remains denied in normal and private sessions; no provider, credentials, synthetic devices or coordinates are enabled. This is a scope decision, not positive-device qualification or a waiver of denial regressions. Reopening requires separate approval and safe lifecycle qualification. No authorization to merge, rename, sign, attest, tag or publish.
+
+Physical tests must confirm denial instead of attempting positive capture/location qualification; no physical test or release sign-off has been supplied.

@@ -29,6 +29,20 @@ async function main(){
  x('key','Escape');await until(()=>ui('!document.querySelector("#site-information-panel")&&document.activeElement?.getAttribute("aria-label")==="Site connection information"'));
  x('key','ctrl+j');await until(()=>ui('document.activeElement?.classList.contains("download-panel")'));
  capture('phase102-a11y-downloads');x('key','Escape');await until(()=>ui('!document.querySelector(".download-panel")&&document.activeElement?.id==="downloads-button"'));
+ // Arrow-key tab selection must also move keyboard focus to the selected control.
+ const initialTab=await ui('window.zero.getState().then(s=>s.active)');
+ await ui('window.zero.command("tab new")');await until(()=>ui('document.querySelectorAll("#tabs .tab-title").length===2'));
+ const newTab=await ui('window.zero.getState().then(s=>s.active)');assert.notEqual(newTab,initialTab);
+ w.focus();w.webContents.focus();await ui('document.querySelector("#tabs [aria-current=page]").focus()');
+ x('key','Left');await until(()=>ui('window.zero.getState().then(s=>s.active==='+initialTab+')'));await until(()=>ui('document.activeElement===document.querySelector("#tabs [aria-current=page]")'));
+ x('key','Right');await until(()=>ui('window.zero.getState().then(s=>s.active==='+newTab+')'));await until(()=>ui('document.activeElement===document.querySelector("#tabs [aria-current=page]")'));
+ await ui('window.zero.command("tab close '+newTab+'")');await until(()=>ui('document.querySelectorAll("#tabs .tab-title").length===1'));
+ // Exercise actual Chromium CSS response to emulated preference, not physical OS scaling.
+ w.webContents.debugger.attach('1.3');
+ await w.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+ const reduced=await ui('(()=>{const el=document.querySelector("#tabs .tab-title"),s=getComputedStyle(el);return {matches:matchMedia("(prefers-reduced-motion: reduce)").matches,transition:s.transitionDuration,animation:s.animationDuration};})()');
+ assert(reduced.matches);assert(parseFloat(reduced.transition)<=0.01);assert(parseFloat(reduced.animation)<=0.01);
+ await w.webContents.debugger.sendCommand('Emulation.setEmulatedMedia',{features:[]});w.webContents.debugger.detach();
  // Change theme through visible settings controls, not through a fabricated CSS state.
  await ui('window.zero.layout({action:"mode",kind:"workspace",mode:"docked"})');await until(()=>ui('Boolean(document.querySelector(".phase8-tool-tabs"))'));
  await ui('Array.from(document.querySelectorAll(".phase8-tool-tabs button")).find(b=>b.getAttribute("aria-label")==="Settings").click()');
@@ -39,7 +53,7 @@ async function main(){
  await ui('Array.from(document.querySelectorAll(".settings-workspace button")).find(b=>b.textContent==="Save settings").click()');
  await until(()=>ui('document.documentElement.dataset.theme==="light"'));const light=await colors();contrast.light={text:ratio(light['--text'],light['--surface']),muted:ratio(light['--muted'],light['--surface']),focus:ratio(light['--accent'],light['--surface'])};capture('phase102-a11y-light-theme');
  console.log('PHASE102_CONTRAST '+JSON.stringify({dark,light,contrast}));for(const c of Object.values(contrast)){assert(c.text>=4.5);assert(c.muted>=4.5);assert(c.focus>=3);}
- const report={layouts,focus,keyboard:{omnibox:true,siteInformation:true,downloads:true,escapeRestoration:true},sampledAxNames:names.filter(n=>['Site information and permissions','Address and search','Downloads (Ctrl+J)'].includes(n.name)),contrast,limitations:'Sampled browser chrome and theme tokens, not full WCAG, Orca, physical scaling or accessibility certification.'};
+ const report={layouts,focus,keyboard:{omnibox:true,siteInformation:true,downloads:true,escapeRestoration:true,selectedTabArrowFocus:true},reducedMotion:reduced,sampledAxNames:names.filter(n=>['Site information and permissions','Address and search','Downloads (Ctrl+J)'].includes(n.name)),contrast,limitations:'Sampled browser chrome and theme tokens, not full WCAG, Orca, physical scaling or accessibility certification.'};
  fs.writeFileSync('test-diagnostics/phase102-accessibility.json',JSON.stringify(report,null,2));console.log('PHASE102_ACCESSIBILITY '+JSON.stringify(report));const closed=new Promise(r=>w.once('closed',r));w.close();await closed;
 }
 const watchdog=setTimeout(()=>{console.error('PHASE102_ACCESSIBILITY_TIMEOUT');app.exit(1)},80000);

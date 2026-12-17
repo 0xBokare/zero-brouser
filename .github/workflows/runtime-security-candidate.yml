@@ -1,0 +1,33 @@
+name: Runtime security upgrade evidence
+on:
+  push:
+    branches: [phase-10.3/release-freeze-integration]
+    paths: [.github/workflows/runtime-security-candidate.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Generate registry lock delta without running install scripts
+        run: |
+          cp package-lock.json /tmp/old-lock.json
+          npm install --package-lock-only --ignore-scripts --no-audit --fund=false --save-exact --save-dev electron@45.8.0
+          node scripts/verify-lock.cjs
+          node -e 'const a=require("/tmp/old-lock.json"),b=require("./package-lock.json");console.log("RUNTIME_LOCK_DELTA "+JSON.stringify({remove:Object.keys(a.packages).filter(k=>!Object.hasOwn(b.packages,k)),set:Object.fromEntries(Object.entries(b.packages).filter(([k,v])=>JSON.stringify(v)!==JSON.stringify(a.packages[k])))}))'
+          curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' https://github.com/electron/electron/releases/download/v45.8.0/SHASUMS256.txt > /tmp/electron-sums.txt
+          python3 -c 'import re; s=open("/tmp/electron-sums.txt").read(); m=re.search(r"(?m)^([a-f0-9]{64})\s+\*?electron-v45\.8\.0-linux-x64\.zip\s*$",s); assert m, "Missing official checksum"; print("ELECTRON_UPSTREAM_SHA256 "+m[1])'
+          mkdir -p test-diagnostics/runtime-upgrade
+          cp package.json package-lock.json /tmp/electron-sums.txt test-diagnostics/runtime-upgrade/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: runtime-security-candidate
+          path: test-diagnostics/runtime-upgrade/

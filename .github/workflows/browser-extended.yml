@@ -1,8 +1,11 @@
 name: Extended browser compatibility (synthetic and public)
 on:
   push:
-    branches: [phase-10.1/essential-browser-features, phase-10.2/final-acceptance-integration]
+    branches: [phase-10.1/essential-browser-features, phase-10.2/final-acceptance-integration, phase-10.3/release-freeze-integration]
     paths:
+      - package.json
+      - package-lock.json
+      - src/main/sessions/security.cjs
       - tests/browser-extended.cjs
       - tests/pdf-controls.cjs
       - tests/media-api-probe.cjs

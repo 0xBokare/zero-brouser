@@ -1,0 +1,77 @@
+# INACTIVE TEMPLATE: review and authorize before copying to .github/workflows/release-attestation.yml.
+# The protected release-provenance environment must require maintainer review.
+name: Authorized release attestation
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Exact approved main commit
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require exact trusted main workflow revision
+        env:
+          SELECTED: ${{ inputs.revision }}
+        run: |
+          set -eu
+          test "$GITHUB_REPOSITORY" = '0xBokare/zero-brouser'
+          test "$GITHUB_REF" = 'refs/heads/main'
+          [[ "$SELECTED" =~ ^[a-f0-9]{40}$ ]]
+          test "$SELECTED" = "$GITHUB_SHA"
+  build:
+    needs: guard
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      revision: ${{ inputs.revision }}
+  attest:
+    needs: [guard, build]
+    runs-on: ubuntu-24.04
+    environment: release-provenance
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: internal-release-candidate
+          path: candidate
+      - name: Validate same-run subject without executing candidate code
+        env:
+          SELECTED: ${{ inputs.revision }}
+        run: |
+          set -eu
+          cd candidate
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re
+          root=pathlib.Path('.')
+          name='0xOwl-0.0.1-linux-x64.AppImage'
+          m=json.loads((root/'release-manifest.json').read_text())
+          assert m['sourceRevision']==os.environ['SELECTED']==os.environ['GITHUB_SHA']
+          assert m['buildRevision']==os.environ['GITHUB_SHA']
+          assert m['platform']=='linux' and m['architecture']=='x64' and m['version']=='0.0.1'
+          assert len(m['artifacts'])==1
+          a=m['artifacts'][0]
+          assert a['filename']==name and re.fullmatch('[a-f0-9]{64}',a['sha256'])
+          f=root/name
+          assert f.is_file() and not f.is_symlink() and f.stat().st_size==a['bytes']
+          with f.open('rb') as stream: digest=hashlib.file_digest(stream,'sha256').hexdigest()
+          assert digest==a['sha256']
+          assert (root/'SHA256SUMS').read_text().splitlines().count(digest+'  '+name)==1
+          PY
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: candidate/0xOwl-0.0.1-linux-x64.AppImage
+      - name: Verify expected signer and source identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SELECTED: ${{ inputs.revision }}
+        run: |
+          gh attestation verify candidate/0xOwl-0.0.1-linux-x64.AppImage --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release-attestation.yml" --source-ref refs/heads/main --source-digest "$SELECTED" --deny-self-hosted-runners

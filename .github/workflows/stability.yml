@@ -2,6 +2,9 @@ name: Bounded stability qualification
 on:
   push:
     paths:
+      - package.json
+      - package-lock.json
+      - src/main/sessions/security.cjs
       - tests/stability-probe.cjs
       - tests/phase8-desktop.cjs
       - tests/browser-native.cjs
