@@ -3,9 +3,9 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {createServer}=require('../src/main/automation/server.cjs'),{error,limits,methods}=require('../src/core/protocol/schemas.cjs'),{Client}=require('./reference-clients/node.cjs');
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label='condition'){for(let i=0;i<200;i++){const v=fn();if(v)return v;await delay(10);}throw Error('Timeout '+label);}
-function fixture(){let clock=Date.now(),doc='doc-one',origin='http://127.0.0.1:3000',effects=0,privateTab=false;
+function fixture(changed){let clock=Date.now(),doc='doc-one',origin='http://127.0.0.1:3000',effects=0,privateTab=false;
  const adapter={capture(){if(privateTab)throw error('PRIVATE_TAB_DENIED');return {tabId:1,documentId:doc,origin};},validate(s){if(privateTab)throw error('PRIVATE_TAB_DENIED');if(s.documentId!==doc)throw error('DOCUMENT_CHANGED');if(s.origin!==origin)throw error('ORIGIN_CHANGED');},async perform(scope,method,p,spec,signal){adapter.validate(scope);if(method==='wait.visible'){await new Promise(r=>{const t=setTimeout(r,1000);signal.addEventListener('abort',()=>{clearTimeout(t);r();},{once:true});});if(signal.aborted)throw error('OPERATION_CANCELLED');}if(method==='element.click')effects++;return method==='data.extractText'?'x'.repeat(100000):method==='page.title'?{title:'Fixture'}:method==='element.click'?{dispatched:true,verified:null}:{condition:'visible',matched:true,elapsedMs:1};}};
- const server=createServer({adapter,now:()=>clock});return {server,advance:ms=>clock+=ms,document:()=>doc='doc-two',origin:()=>origin='http://127.0.0.1:3001',private:()=>privateTab=true,effects:()=>effects};}
+ const server=createServer({adapter,changed,now:()=>clock});return {server,advance:ms=>clock+=ms,document:()=>doc='doc-two',origin:()=>origin='http://127.0.0.1:3001',private:()=>privateTab=true,effects:()=>effects};}
 async function approved(server,caps=['metadata']){const pair=server.issue(),client=new Client(pair.socketPath,pair.instance),pending=client.connect(pair.code,'Fixture client',caps);pending.catch(()=>{});const req=await until(()=>server.status().pending[0],'pending pairing');assert.equal(server.approve(req.id,true),true);await pending;return {pair,client};}
 async function raw(path,value){return new Promise((resolve,reject)=>{const socket=net.createConnection(path),timer=setTimeout(()=>{socket.destroy();reject(Error('raw timeout'));},3000);let buf='';socket.on('error',e=>{clearTimeout(timer);reject(e);});socket.on('connect',()=>socket.write(value));socket.on('data',chunk=>{buf+=chunk;const end=buf.indexOf('\n');if(end>=0){clearTimeout(timer);socket.destroy();resolve(JSON.parse(buf.slice(0,end)));}});});}
 const skip=process.platform!=='linux'||process.getuid()===0;
@@ -109,5 +109,22 @@ test('load delivery respects subscription, tab, document and terminal ordering',
   await until(()=>c.closed);
   assert.deepEqual(c.events.map(e=>[e.sequence,e.event]),[[1,'page.loaded'],[2,'page.documentChanged'],[3,'session.ended']]);
   assert.equal(c.events.at(-1).data.reason,'DOCUMENT_CHANGED');
+ }finally{await s.disable();}
+});
+test('transport metadata reads leave shell notifications to the adapter',{skip},async()=>{
+ let count=0;
+ const s=fixture(()=>count++).server;
+ await s.enable();
+ try {
+  const {client}=await approved(s);
+  const before=count;
+  assert(before>0);
+  for(let i=0;i<10;i++)assert.equal((await client.request('page.title')).title,'Fixture');
+  assert.equal(count,before);
+  assert.equal(s.status().activity.filter(row=>row.method==='page.title').length,10);
+  assert.equal(s.status().resources.active,0);
+  await client.request('session.disconnect');
+  await until(()=>client.closed);
+  assert(count>before);
  }finally{await s.disable();}
 });

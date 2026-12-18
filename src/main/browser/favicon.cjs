@@ -8,10 +8,31 @@ async function iconData(input,origin,session,nativeImage,signal){
  if(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(input))bytes=Buffer.from(input.slice(22),'base64');
  else {const url=iconURL(input,origin);if(!url)return null;
   // No credentials, redirects, cross-origin resources or arbitrary formats.
-  const response=await session.fetch(url,{credentials:'omit',redirect:'error',cache:'force-cache',signal});
-  if(!response.ok||!/^image\/png(?:;|$)/i.test(response.headers.get('content-type')||'')||Number(response.headers.get('content-length'))>MAX){await response.body?.cancel();return null;}
-  const reader=response.body?.getReader();if(!reader)return null;const parts=[];let size=0;
-  try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>MAX){await reader.cancel();return null;}parts.push(Buffer.from(value));}}finally{reader.releaseLock();}bytes=Buffer.concat(parts);
+  // Cancelling only the response stream can retain a Chromium data pipe.
+  // Stop the underlying request on every rejection, including partial reads.
+  if(signal.aborted)return null;
+  const request=new AbortController(),stop=()=>request.abort();
+  signal.addEventListener('abort',stop,{once:true});
+  let complete=false;
+  try{
+   const response=await session.fetch(url,{credentials:'omit',redirect:'error',cache:'force-cache',signal:request.signal});
+   if(!response.ok||!/^image\/png(?:;|$)/i.test(response.headers.get('content-type')||'')||Number(response.headers.get('content-length'))>MAX)return null;
+   const reader=response.body?.getReader();if(!reader)return null;
+   const parts=[];let size=0;
+   try{
+    for(;;){
+     const {done,value}=await reader.read();
+     if(done){complete=true;break;}
+     size+=value.byteLength;
+     if(size>MAX)return null;
+     parts.push(Buffer.from(value));
+    }
+   }finally{reader.releaseLock();}
+   bytes=Buffer.concat(parts);
+  }finally{
+   signal.removeEventListener('abort',stop);
+   if(!complete)stop();
+  }
  }
  if(!boundedPNG(bytes)||signal.aborted)return null;
  const image=nativeImage.createFromBuffer(bytes);if(image.isEmpty())return null;return image.resize({width:16,height:16}).toDataURL();

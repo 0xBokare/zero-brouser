@@ -42,7 +42,10 @@ launch_default(){
  pid=$!
  for i in $(seq 1 100); do
   if ! kill -0 "$pid" 2>/dev/null; then cat "$tmp/default-launch.log"; wait "$pid" || true; return 1; fi
-  electron_pid=$(ps -o pid= --ppid "$pid" | awk 'NR==1 {print $1}')
+  # timeout can still be starting. ps --ppid exits 1 on an empty match,
+  # which would terminate this poll under pipefail before the child exists.
+  electron_pid=$(ps -eo pid=,ppid= | awk -v parent="$pid" '$2==parent && !found {print $1; found=1}')
+  if [ -z "$electron_pid" ]; then sleep .1; continue; fi
   if ! window=$(timeout --kill-after=2s 5s wmctrl -lp | awk -v title="$title" -v owner="$electron_pid" '!found && owner!="" && $3==owner && index($0,title) {print $1; found=1}'); then
    echo "Window enumeration failed for $title"; break
   fi

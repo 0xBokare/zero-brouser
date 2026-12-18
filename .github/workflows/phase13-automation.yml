@@ -1,9 +1,9 @@
 name: Phase 13 automation protocol qualification
 on:
   push:
-    branches: [phase-13/browser-automation-protocol, phase-14.1/bowl-rebranding, phase-14.3/automation-qualification]
+    branches: [phase-13/browser-automation-protocol, phase-14.1/bowl-rebranding, phase-14.3/automation-qualification, phase-14.4/memory-stability]
   pull_request:
-    branches: [phase-12/native-terminal-project-workspace, phase-13/browser-automation-protocol, phase-14.1/bowl-rebranding]
+    branches: [phase-12/native-terminal-project-workspace, phase-13/browser-automation-protocol, phase-14.1/bowl-rebranding, phase-14.3/automation-qualification]
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,19 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
-      - run: node scripts/verify-lock.cjs && npm ci && npm run lint && npm run typecheck && npm run renderer:build
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 068e4d58b1ab455e0eaaeaf6d15becd39c292445
+          path: .baseline
+          persist-credentials: false
+          sparse-checkout: src/main/automation
+      - run: node scripts/verify-lock.cjs && npm ci
+      - name: Compare transport notification counts against Phase 14.3
+        run: |
+          cp .baseline/src/main/automation/server.cjs src/main/automation/phase143.cjs
+          trap 'rm -f src/main/automation/phase143.cjs' EXIT
+          node tests/notification-cost.cjs
+      - run: node scripts/verify-lock.cjs && npm run lint && npm run typecheck && npm run renderer:build
       - run: mkdir -p test-diagnostics && node scripts/protocol-schema.cjs > test-diagnostics/protocol-v1-schema.json && node scripts/protocol-schema.cjs --manifest > test-diagnostics/protocol-v1-manifest.json && node scripts/protocol-schema.cjs | cmp - test-diagnostics/protocol-v1-schema.json && cp protocol/conformance-examples.json test-diagnostics/protocol-v1-examples.json && cat test-diagnostics/protocol-v1-manifest.json
       - run: python3 -m py_compile tests/reference-clients/python.py && python3 tests/reference-clients/python-conformance.py && node --test tests/automation-protocol.test.cjs
       - run: |
@@ -26,6 +38,12 @@ jobs:
           sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
           sudo apt-get update -qq
           sudo apt-get install -y openbox wmctrl xdotool scrot
+      - name: Compare renderer teardown in isolated Electron controls
+        run: |
+          export TMPDIR=$(mktemp -d)
+          trap 'rm -rf -- "$TMPDIR"' EXIT
+          node tests/prepare-renderer-control.cjs
+          xvfb-run -a -s '-screen 0 1600x1000x24' bash -ec 'openbox >/tmp/control-wm.log 2>&1 & timeout 100s ./node_modules/.bin/electron tests/control-main.cjs'
       - name: Actual Electron automation with native Python and Node clients
         run: |
           cpus=$(python3 -c 'import os; print(",".join(map(str,sorted(os.sched_getaffinity(0))[:2])))')
