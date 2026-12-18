@@ -196,7 +196,7 @@ System Terminal is the real Linux shell, not the Bowl Console command interprete
 
 ## Experimental local automation (Phase 13)
 
-Opt-in authenticated Linux Unix socket with explicit pairing and reviewed operations. [User guide](docs/automation-server.md) · [Protocol v1](protocol/specification.md) · [Acceptance](docs/phase13-acceptance.md). Internal Python/Node clients only; official SDK is deferred.
+Opt-in authenticated Linux Unix socket with explicit pairing and reviewed operations. [User guide](docs/automation-server.md) · [Protocol v1](protocol/specification.md) · [Acceptance](docs/phase13-acceptance.md). The independent [Bowl SDK](https://github.com/0xBokare/0xOwl-SDK) supports local Python and Node.js installation. See [Phase 14.3 qualification](docs/phase14.3-acceptance.md) and [event semantics](docs/automation-events.md).
 
 ## Phase 13.1 — SDK handoff
 

@@ -86,3 +86,28 @@ test('every capability-protected method rejects missing grants without side effe
 test('Node reference client rejects malformed and mis-correlated responses',{skip},async()=>{const dir=fs.mkdtempSync('/tmp/owl-client-'),socketPath=require('node:path').join(dir,'peer.sock');let scenario=0;const server=net.createServer(socket=>{let buf='';socket.on('data',data=>{buf+=data.toString();if(!buf.includes('\n'))return;const request=JSON.parse(buf.split('\n')[0]);buf='';if(scenario===0)socket.write(frame({version:1,id:'wrong-id',result:{title:'wrong'}}));else if(scenario===1)socket.write(frame({version:1,id:request.id,result:{title:42}}));else socket.write(frame({version:1,event:'operation.completed',sequence:0,data:{id:'x'}}));});});await new Promise(r=>server.listen(socketPath,r));try{for(scenario=0;scenario<3;scenario++){const c=new Client(socketPath,randomUUID());c.session=randomUUID();c.token='0'.repeat(64);try{await assert.rejects(c.request('page.title'),{code:'INVALID_RESPONSE'});assert(c.closed);assert.equal(c.token,null);}finally{c.closePending();}}}finally{await new Promise(r=>server.close(r));fs.rmSync(dir,{recursive:true,force:true});}});
 
 test('versioned synthetic conformance examples agree with runtime contracts',()=>{const {hello,request}=require('../src/core/protocol/schemas.cjs'),c=require('../src/core/protocol/contracts.cjs'),examples=require('../protocol/conformance-examples.json');for(const [kind,expected] of [['valid',true],['invalid',false]]){const v=examples[kind];assert.equal(hello.safeParse(v.hello).success,expected);assert.equal(request.safeParse(v.request).success,expected);assert.equal(c.results['page.title'].safeParse(v.response.result).success,expected);assert.equal(c.failure.safeParse(v.error).success,expected);assert.equal(c.event.safeParse(v.event).success,expected);}});
+
+test('load intervals are tab-local, single-use and document-bound',()=>{
+ const {loadingTracker}=require('../src/main/automation/loading.cjs');
+ const a=loadingTracker(),b=loadingTracker();
+ assert(!a.stop('first'));
+ a.start('first');a.start('first');
+ assert(!b.stop('first'));
+ assert(a.stop('first'));assert(!a.stop('first'));
+ a.start('first');assert(!a.stop('second'));assert(!a.stop('first'));
+});
+test('load delivery respects subscription, tab, document and terminal ordering',{skip},async()=>{
+ const f=fixture(),s=f.server;await s.enable();
+ try{
+  const {client:c}=await approved(s,['events']);
+  s.targetEvent(1,'page.loaded');
+  await c.request('events.subscribe');
+  s.targetEvent(2,'page.loaded');s.targetEvent(1,'page.loaded');
+  await c.request('events.unsubscribe');s.targetEvent(1,'page.loaded');
+  await c.request('events.subscribe');
+  f.document();s.targetEvent(1,'page.loaded');
+  await until(()=>c.closed);
+  assert.deepEqual(c.events.map(e=>[e.sequence,e.event]),[[1,'page.loaded'],[2,'page.documentChanged'],[3,'session.ended']]);
+  assert.equal(c.events.at(-1).data.reason,'DOCUMENT_CHANGED');
+ }finally{await s.disable();}
+});

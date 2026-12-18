@@ -1,9 +1,9 @@
 name: Bowl overhead visual qualification
 on:
   push:
-    branches: [phase-14.1/bowl-rebranding]
+    branches: [phase-14.1/bowl-rebranding, phase-14.3/automation-qualification]
   pull_request:
-    branches: [phase-13/browser-automation-protocol]
+    branches: [phase-13/browser-automation-protocol, phase-14.1/bowl-rebranding]
 permissions:
   contents: read
 jobs:

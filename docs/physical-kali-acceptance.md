@@ -1,0 +1,5 @@
+# Physical Kali acceptance
+
+Use the internal bundle and checklist linked from the paired SDK draft. Record both full revisions, verify SHA256SUMS and use only the supplied disposable profile. Target Linux x64, i3-4130, 8 GB RAM and 256 GB SSD. Run as your regular desktop user. Do not disable the sandbox, install a privileged helper or change system security policy to pass.
+
+Test native AppImage first. Record FUSE failures separately from the extracted fallback. Check X11 and, where available, a separate Wayland session. Check launcher and window icons, theme changes, clipboard, back and forward, keyboard navigation and high contrast. Check Bash and the Python and Node interpreters in split and detached terminals. Open a disposable folder, review trust, edit and save a file. Confirm switching back to Bowl Console preserves the shell. Run both SDK clients, deny a request and confirm revocation. Inspect memory and process cleanup after closing. Mark unavailable checks SKIP with a reason. Do not upload secrets or personal profiles.

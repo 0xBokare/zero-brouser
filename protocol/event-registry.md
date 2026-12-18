@@ -7,7 +7,7 @@ Machine-readable payload schemas and enum names are generated directly from [con
 | tab.closed | empty | scoped tab close begins; actual native test |
 | page.navigationStarted | empty | scoped navigation begins, before document invalidation; actual native test |
 | page.documentChanged | empty | scope invalidation detected by sweep; same-document and new-document paths |
-| page.loaded | empty | did-stop-loading while still scoped; wired, conditional; not guaranteed after navigation, not individually qualified |
+| page.loaded | empty | did-stop-loading while still scoped; one per eligible interval at most, conditional on live document scope; no destination replay |
 | page.crashed | empty | scoped guest render-process-gone before invalidation; actual native crash test |
 | operation.started | id, method | browser request begins; native and socket tests |
 | operation.completed | id | normal result sent; native/isolated-client tests |
