@@ -57,7 +57,7 @@ async function mapInspectionBatch(items,inspectItem,width=4){
  }
  return results;
 }
-async function candidates(t,doc,signal,limit){
+async function candidates(t,doc,signal,limit,filter){
  const frame=await world(t,doc,signal),group='zero-scan-'+randomUUID(),rows=[];
  try{
   const expression='('+discovery.discover.toString()+')('+JSON.stringify(discovery.selector)+','+limit+')';
@@ -70,6 +70,11 @@ async function candidates(t,doc,signal,limit){
   rows.push(...await mapInspectionBatch(nodes,async node=>{
    const id=node.value.objectId;
    const meta=await call(t,doc,signal,id,inspect,[false]);if(!meta.connected)return null;
+   if(filter){
+    const match=await call(t,doc,signal,id,filter.predicate,[filter.q]);
+    if(match==='invalid')throw new CommandError('INVALID_ARGUMENTS','Invalid CSS selector');
+    meta.localMatch=match;
+   }
    const desc=await send(t,doc,signal,'DOM.describeNode',{objectId:id});
    const backendNodeId=desc.node.backendNodeId;
    const ax=await send(t,doc,signal,'Accessibility.getPartialAXTree',{backendNodeId,fetchRelatives:false});
@@ -94,7 +99,11 @@ const keyCodes={Enter:13,Tab:9,Escape:27,ArrowUp:38,ArrowDown:40,ArrowLeft:37,Ar
 function assertSemanticIdentity(row,node,tag){if(String(node?.name?.value||'').slice(0,200)!==row.name||(node?.role?.value||tag)!==row.type)throw new CommandError('STALE','Element role or accessible name changed after scan');}
 async function action(t,verb,target,value,signal,approve){guard(signal);if(target.startsWith('@'))t.refs.resolve(target); // Reject foreign/stale opaque references even if the new tab is blank.
  interactive(t);const doc=t.refs.document,row=t.refs.resolve(target);const frame=await discovery.resolveFrame(t,doc,signal,send);if(row.frameId!==frame.frameId||row.frameDocument!==frame.loaderId)throw new CommandError('STALE','Frame document changed');await approve(t,verb,signal,row.frameOrigin,row.frameId,row.frameDocument);check(t,doc,signal);interactive(t);
-return withNode(t,row,doc,signal,async id=>{if(t.protocolGuard?.signal===signal){const initial=await call(t,doc,signal,id,inspect,[false]);if(!initial.connected)throw new CommandError('STALE','Element detached after approval');if(initial.sensitive||initial.protocolRestrictedName||!initial.visible||!initial.enabled)throw new CommandError('UNAVAILABLE','Element state changed after approval');const ax=await send(t,doc,signal,'Accessibility.getPartialAXTree',{backendNodeId:row.backendNodeId,fetchRelatives:false});assertSemanticIdentity(row,ax.nodes[0],initial.tag);}const meta=await call(t,doc,signal,id,inspect,[verb!=='highlight']);if(!meta.connected||!meta.visible||!meta.enabled||meta.sensitive)throw new CommandError('UNAVAILABLE','Element unavailable or sensitive');
+if(t.workflowTarget?.id===target){
+ const [live]=await require('./locators.cjs').resolve(t,t.workflowTarget.query,signal,true);
+ if(live.backendNodeId!==row.backendNodeId||live.frameDocument!==row.frameDocument)throw new CommandError('STALE','Approved match changed');
+}
+return withNode(t,row,doc,signal,async id=>{if(t.protocolGuard?.signal===signal||t.workflowTarget?.id===target){const initial=await call(t,doc,signal,id,inspect,[false]);if(!initial.connected)throw new CommandError('STALE','Element detached after approval');if(initial.sensitive||initial.protocolRestrictedName||!initial.visible||!initial.enabled)throw new CommandError('UNAVAILABLE','Element state changed after approval');const ax=await send(t,doc,signal,'Accessibility.getPartialAXTree',{backendNodeId:row.backendNodeId,fetchRelatives:false});assertSemanticIdentity(row,ax.nodes[0],initial.tag);}const meta=await call(t,doc,signal,id,inspect,[verb!=='highlight']);if(!meta.connected||!meta.visible||!meta.enabled||meta.sensitive)throw new CommandError('UNAVAILABLE','Element unavailable or sensitive');
 const verifyIdentity=async()=>{const ax=await send(t,doc,signal,'Accessibility.getPartialAXTree',{backendNodeId:row.backendNodeId,fetchRelatives:false});assertSemanticIdentity(row,ax.nodes[0],meta.tag);};await verifyIdentity();
 if(verb==='scroll to'){if(!meta.hit)throw new CommandError('UNAVAILABLE','Target not visible after scrolling');return {scrolled:true,verified:'center-hit'};}
 if(verb==='highlight'){await send(t,doc,signal,'Overlay.enable');await send(t,doc,signal,'Overlay.highlightNode',{backendNodeId:row.backendNodeId,highlightConfig:{contentColor:{r:0,g:255,b:136,a:0.25},borderColor:{r:0,g:255,b:136,a:1}}});return 'Highlighted';}

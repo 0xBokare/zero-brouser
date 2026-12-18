@@ -6,13 +6,13 @@ const elements=require('../../core/elements.cjs'),extraction=require('../../core
 const {safeURL}=require('../../core.cjs');
 const originOf=t=>{try{const u=new URL(t.contents.getURL());return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password?u.origin:null;}catch{return null;}};
 function safeRow(row){if(!row||row.sensitive||row.protocolRestrictedName||!row.visible)return null;return {ref:row.id,tag:String(row.tag||'').slice(0,32),role:String(row.type||'').slice(0,64),name:String(row.name||'').slice(0,200),visible:!!row.visible,enabled:!!row.enabled,frame:'main',generation:row.scanGeneration};}
-function createAdapter({tabs,current,isActive,isClosing,executor,dialog,window,state,version}){
+function createAdapter({workflowStore,gateway,tabs,current,isActive,isClosing,executor,dialog,window,state,version}){
  function validate(scope,visible=true){const t=tabs.get(scope.tabId);
   if(!t||t!==scope.tab||isClosing()||t.retiring||t.contents.isDestroyed()||t.contents.isCrashed()||executor.recoveries.has(t.id))throw error('BROWSER_UNAVAILABLE');
   if(t.private)throw error('PRIVATE_TAB_DENIED');
   if(t.refs.document!==scope.documentId)throw error('DOCUMENT_CHANGED');
   if(originOf(t)!==scope.origin)throw error('ORIGIN_CHANGED');
-  if(!isActive(t.id)||t.frameSelection||t.watch||t.workflowScope||t.recorder?.status==='recording')throw error('TARGET_NOT_AUTHORIZED');
+  if(!isActive(t.id)||t.frameSelection||t.watch||(t.workflowScope&&t.workflowClient!==scope)||t.recorder?.status==='recording')throw error('TARGET_NOT_AUTHORIZED');
   if(visible&&!t.isInteractive())throw error('TARGET_NOT_AUTHORIZED');return t;
  }
  function capture(){const t=current();if(t.private)throw error('PRIVATE_TAB_DENIED');const origin=originOf(t);if(!origin||t.contents.isLoading())throw error('TARGET_NOT_AUTHORIZED');const scope={tab:t,tabId:t.id,documentId:t.refs.document,origin,references:new Set(),generation:null,navigationDispatched:false};validate(scope,false);return scope;}
@@ -27,9 +27,38 @@ function createAdapter({tabs,current,isActive,isClosing,executor,dialog,window,s
   const check=()=>{guard(signal);scope.authority?.();validate(scope,true);};
   const previousGuard=t.protocolGuard,previousReview=t.protocolReview;
   executor.jobs.set(t.id,job);t.protocolGuard={signal,check};external.addEventListener('abort',cancel,{once:true});if(external.aborted)cancel();
-  const timer=setTimeout(()=>{deadline=true;cancel();},spec.kind==='navigation'?30000:method==='page.scan'?30000:method.startsWith('wait.')?p.timeoutMs+2000:20000);timer.unref();
+  const timer=setTimeout(()=>{deadline=true;cancel();},method==='workflow.run'?120000:spec.kind==='navigation'?30000:method==='page.scan'?30000:method.startsWith('wait.')?p.timeoutMs+2000:20000);timer.unref();
   try{
    check();state();
+   if(method==='workflow.support')return {version:2,maxOperations:12};
+   if(method==='workflow.validate'||method==='workflow.run'){
+    if(!gateway||!workflowStore)throw error('UNSUPPORTED_METHOD');
+    let plan;
+    try{plan=require('../../core/workflows.cjs').plan(workflowStore.get(p.workflowId));}
+    catch{throw error('INVALID_REQUEST');}
+    if(plan.workflow.version!==2||plan.parameters.length||plan.operationCount>12||
+      plan.workflow.origin!==scope.origin||plan.capabilities.includes('data.read')||plan.capabilities.includes('browser.navigate')||
+      JSON.stringify(plan.workflow).includes('"ref":')||JSON.stringify(plan.workflow).includes('"action":"read"'))throw error('TARGET_NOT_AUTHORIZED');
+    if(method==='workflow.validate')return {operations:plan.operationCount,deadlineMs:plan.workflow.limits.ms};
+    const review=gateway.prepare(t,p.workflowId);
+    const challenge=t.workflowChallenge;
+    try{
+     const choice=await dialog.showMessageBox(window(),{signal,type:'warning',title:'Bowl saved program',
+      message:'Run '+review.workflowName+' for '+label+'?',
+      detail:['Unverified client · '+scope.origin,'Tab '+scope.tabId+' · document '+scope.documentId,
+       review.capabilities.join(', '),review.operationCount+' operations maximum · '+review.deadlineMs+' ms',
+       'No navigation or export. Review each site interaction separately.',...review.steps].join('\n'),
+      buttons:['Deny','Run once'],defaultId:0,cancelId:0});
+     check();
+     if(choice.response!==1||challenge!==t.workflowChallenge)throw error('USER_DENIED');
+     if(JSON.stringify(challenge?.bound?.definition)!==JSON.stringify(plan.workflow))throw error('TARGET_NOT_AUTHORIZED');
+     job.name='workflow run';t.workflowClient=scope;
+     t.protocolReview={signal,label,method,check};
+     const result=await gateway.run(t,p.workflowId,challenge.token,signal);
+     check();
+     return {completedSteps:result.completedSteps,operations:result.operations};
+    }finally{delete t.workflowClient;if(t.workflowChallenge===challenge)t.workflowChallenge=null;}
+   }
    if(method==='browser.version')return {version};
    if(method==='tab.listAuthorized')return [meta(t)];
    if(method==='tab.info'||method==='page.info')return meta(t);

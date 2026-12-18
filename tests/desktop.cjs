@@ -345,6 +345,24 @@ const executedFlow=await run(preparedFlow.command);assert.equal(executedFlow.ok,
 const workflowPage=w.contentView.children.find(v=>v.webContents&&!v.webContents.isDestroyed()&&v.webContents.getURL().startsWith(url)&&v.webContents.session.isPersistent())?.webContents;
 assert(workflowPage,'Workflow rendered actual local webpage');assert.equal(await workflowPage.executeJavaScript('document.querySelector("#result").textContent'),'Submitted');
 assert.equal((await ok('workflow status')).status,'completed');assert.equal((await run(preparedFlow.command)).code,'DENIED');
+const program15={version:2,name:'Program checkpoint',origin:url,limits:{steps:8,iterations:2,ms:20000},steps:[
+ {action:'locate',as:'buttons',target:{name:'Submit',role:'button'},breakpoint:true},
+ {action:'assert',when:{left:{from:'buttons'},op:'eq',right:{literal:1}}},
+ {action:'wait',when:{all:[{is:'text',value:'Submitted'},{is:'ready',value:'complete'}]},timeoutMs:3000}
+]};
+const saved15=await ui('window.zero.workflowLibrary('+JSON.stringify({action:'save',id:null,workflow:program15})+')');
+const review15=await ok('workflow prepare '+saved15.id);
+const pending15=run(review15.command);
+await until(async()=> (await ok('workflow status')).status==='paused');
+await ok('workflow step');
+await until(async()=>{const st=await ok('workflow status');return st.status==='paused'&&st.currentStep===2;});
+await until(()=>ui('document.querySelector(".operation-compact")?.textContent.includes("buttons")'));
+await screenshot('bowl-phase15-debugger');
+await ok('workflow resume');
+const result15=await pending15;
+assert.equal(result15.ok,true,JSON.stringify(result15));assert.equal(result15.data.completedSteps,3);
+await ui('window.zero.workflowLibrary('+JSON.stringify({action:'delete',id:saved15.id})+')');
+console.log('PHASE15_NATIVE_PASS');
 const waitFlow={...flow,name:'Cancellation fixture',steps:[{action:'waitText',value:'Never appears',timeoutMs:15000}]};
 const waitSaved=await ui('window.zero.workflowLibrary('+JSON.stringify({action:'save',id:null,workflow:waitFlow})+')');
 const waitPrepared=await ok('workflow prepare '+waitSaved.id);const pendingWorkflow=run(waitPrepared.command);

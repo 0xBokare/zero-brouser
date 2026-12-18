@@ -25,4 +25,4 @@ async function waitFor(t,condition,target,ms,signal){
  }
  throw new CommandError('TIMEOUT','Observable condition not met before deadline',{condition,elapsedMs:Date.now()-start});
 }
-module.exports={waitFor,timeout,semantic};
+module.exports={waitFor,timeout,semantic,pause};

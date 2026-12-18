@@ -23,6 +23,11 @@ add('page.reload','navigate',empty,'reload',()=>[],'navigation');
 for(const name of ['visible','hidden','exists','enabled'])add('wait.'+name,'discover',z.strictObject({ref,timeoutMs:ms}),'wait '+name,p=>[p.ref,String(p.timeoutMs)]);
 add('wait.text','extract',z.strictObject({text:waitTarget,timeoutMs:ms}),'wait text',p=>[p.text,String(p.timeoutMs)]);
 for(const [name,kind] of Object.entries({extractText:'text',extractLinks:'links',extractImages:'images',extractTable:'table'}))add('data.'+name,'extract',empty,'extract '+kind);
+add('workflow.support','metadata');
+const saved=z.strictObject({workflowId:z.string().uuid()});
+add('workflow.validate','interact',saved);
+add('workflow.run','interact',saved,null,()=>[],'mutation');
+for(const op of ['pause','resume','status'])add('workflow.'+op,'interact',z.strictObject({id}));
 add('events.subscribe','events');add('events.unsubscribe','events');
 const messages={INVALID_REQUEST:'Invalid request',UNSUPPORTED_VERSION:'Unsupported protocol version',UNSUPPORTED_METHOD:'Unsupported method',AUTHENTICATION_REQUIRED:'Pairing required',AUTHENTICATION_FAILED:'Pairing or session credentials invalid',SESSION_EXPIRED:'Session expired',SESSION_REVOKED:'Session revoked',SESSION_DISCONNECTED:'Session disconnected',CAPABILITY_DENIED:'Capability not granted',TARGET_NOT_AUTHORIZED:'Target is not authorized or visible',PRIVATE_TAB_DENIED:'Private tabs are excluded',DOCUMENT_CHANGED:'Document changed; pair again',ORIGIN_CHANGED:'Origin changed; pair again',STALE_ELEMENT:'Element reference is stale or not issued to this session',ELEMENT_NOT_FOUND:'Element not found',ELEMENT_NOT_INTERACTABLE:'Element unavailable or effect unverified',USER_DENIED:'User denied the operation',OPERATION_BUSY:'Target or connection busy',OPERATION_CANCELLED:'Operation cancelled; prior dispatched effects may remain',OPERATION_TIMEOUT:'Operation deadline reached; prior dispatched effects may remain',RATE_LIMITED:'Protocol limit reached',PAYLOAD_TOO_LARGE:'Payload exceeds protocol limit',BROWSER_UNAVAILABLE:'Browser target unavailable',INTERNAL_ERROR:'Operation failed'};
 class ProtocolError extends Error{constructor(code){super(messages[code]||messages.INTERNAL_ERROR);this.code=Object.hasOwn(messages,code)?code:'INTERNAL_ERROR';}}

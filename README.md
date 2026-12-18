@@ -201,3 +201,7 @@ Opt-in authenticated Linux Unix socket with explicit pairing and reviewed operat
 ## Phase 13.1 — SDK handoff
 
 Experimental local protocol now has a generated input/result/event/error contract, method matrix and conformance fixtures. See [SDK handoff](docs/sdk-handoff-phase14.md) and [exact-revision acceptance](docs/phase13-acceptance.md). No published SDK packages or release.
+
+## Reviewed automation preview
+
+Use the [Phase 15 workflow guide](docs/phase15-acceptance.md) for scoped locators, conditions, bounded programs and the checkpoint debugger. This development branch requires explicit user review.

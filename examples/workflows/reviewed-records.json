@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "name": "Local sample records",
+  "description": "Use only with the synthetic Bowl fixture at port 8765.",
+  "origin": "http://127.0.0.1:8765",
+  "limits": {"steps": 12, "iterations": 2, "ms": 90000},
+  "steps": [
+    {"action":"forEach","as":"row","count":2,"value":{"literal":[{"sample":"one"},{"sample":"two"}]},"steps":[
+      {"action":"fill","target":{"role":"textbox","name":"Search fixture"},"value":{"from":"row","field":"sample"}},
+      {"action":"click","target":{"role":"button","name":"Run fixture"}},
+      {"action":"wait","when":{"is":"text","value":"Processed"},"timeoutMs":2500}
+    ]},
+    {"action":"assert","when":{"is":"text","value":"Result two"}}
+  ]
+}

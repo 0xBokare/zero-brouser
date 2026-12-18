@@ -34,11 +34,13 @@ const schema=z.strictObject({version:z.literal(1),name:bounded(100),origin,steps
 function validate(input){
  let serialized;try{serialized=JSON.stringify(input);}catch{throw new CommandError('INVALID_WORKFLOW','Workflow must be JSON');}
  if(typeof serialized!=='string'||Buffer.byteLength(serialized)>MAX_BYTES)throw new CommandError('INVALID_WORKFLOW','Workflow exceeds 64 KiB');
+ if(input?.version===2)return require('./program.cjs').compile(input).workflow;
  const result=schema.safeParse(input);
  if(!result.success){const issue=result.error.issues[0];throw new CommandError('INVALID_WORKFLOW','Invalid workflow at '+issue.path.join('.')+': '+issue.message);}
  return result.data;
 }
 function parameterNames(workflow){
+ if(workflow.version===2)return workflow.inputs||[];
  const names=[...new Set(allSteps(workflow.steps).map(s=>s.valueFrom).filter(Boolean))].sort();
  if(names.length>8)throw new CommandError('INVALID_WORKFLOW','Maximum eight runtime parameters');
  return names;
@@ -48,6 +50,7 @@ function bindParameters(definition,input={}){
  const parsed=z.record(paramName,bounded(512)).safeParse(input);
  if(!parsed.success||Object.keys(parsed.data).length!==names.length||names.some(n=>!Object.hasOwn(parsed.data,n))||Buffer.byteLength(JSON.stringify(parsed.data))>2048)
    throw new CommandError('INVALID_ARGUMENTS','Supply exactly the required runtime parameters (maximum 2048 bytes total)');
+ if(definition.version===2)return {definition,inputs:parsed.data};
  const bind=s=>{
   if(s.action==='ifText')return {...s,then:s.then.map(bind),...(s.otherwise?{otherwise:s.otherwise.map(bind)}:{})};
   if(s.valueFrom){const {valueFrom,...rest}=s;return {...rest,value:parsed.data[valueFrom]};}
@@ -92,7 +95,7 @@ function operations(s){
  }
 }
 function plan(input){
- const workflow=validate(input);const parameters=parameterNames(workflow);if(allSteps(workflow.steps).some(s=>['fill','select'].includes(s.action)&&s.value==='REPLACE_WITH_NON_SECRET_VALUE'))throw new CommandError('INVALID_WORKFLOW','Replace recorded value placeholders before preparing execution');const commands=allSteps(workflow.steps).flatMap(operations);
+ const workflow=validate(input);if(workflow.version===2)return require("./program.cjs").compile(workflow);const parameters=parameterNames(workflow);if(allSteps(workflow.steps).some(s=>['fill','select'].includes(s.action)&&s.value==='REPLACE_WITH_NON_SECRET_VALUE'))throw new CommandError('INVALID_WORKFLOW','Replace recorded value placeholders before preparing execution');const commands=allSteps(workflow.steps).flatMap(operations);
  if(commands.length>MAX_OPERATIONS)throw new CommandError('INVALID_WORKFLOW','Operation limit exceeded');
  return {workflow,parameters,capabilities:[...new Set(commands.map(o=>o.cap))].sort(),operationCount:commands.length};
 }
@@ -104,26 +107,25 @@ function prepare(tab,id,input,now=Date.now(),params={}){
  const challenge={token,id,tabId:tab.id,document:tab.refs.document,digest:fingerprint(p.workflow),commitmentKey,planDigest,bound,expiresAt:now+60000};
  tab.workflowChallenge=challenge;
  const expiry=setTimeout(()=>{if(tab.workflowChallenge?.token===token)tab.workflowChallenge=null;},60000);expiry.unref?.();
- return {approvalRequired:true,command:'workflow run '+id+' '+token,origin:p.workflow.origin,workflowName:p.workflow.name,capabilities:p.capabilities,steps:describe(p.workflow.steps),operationCount:p.operationCount,deadlineMs:MAX_DURATION,planDigest,tabId:tab.id,documentId:tab.refs.document,expiresAt:challenge.expiresAt,warning:'Review every action and destination. Input values are redacted; confirm the values you supplied. Clicks and other native input may have irreversible effects. No automatic retries.'};
+ return {approvalRequired:true,command:'workflow run '+id+' '+token,origin:p.workflow.origin,workflowName:p.workflow.name,capabilities:p.capabilities,steps:p.review||describe(p.workflow.steps),operationCount:p.operationCount,deadlineMs:p.workflow.limits?.ms||MAX_DURATION,planDigest,tabId:tab.id,documentId:tab.refs.document,expiresAt:challenge.expiresAt,warning:'Review every action and destination. Input values are redacted; confirm the values you supplied. Clicks and other native input may have irreversible effects. No automatic retries.'};
 }
 function consume(tab,id,token,input,now=Date.now()){
  const c=tab.workflowChallenge;tab.workflowChallenge=null;const p=plan(input);
  if(!c||c.id!==id||c.token!==token||c.tabId!==tab.id||c.document!==tab.refs.document||c.digest!==fingerprint(p.workflow)||c.planDigest!==commitment(c.commitmentKey,c.bound)||now>=c.expiresAt)
    throw new CommandError('DENIED','Workflow approval invalid, changed or expired; prepare again');
- return {...p,workflow:c.bound};
+ return p.workflow.version===2?{...p,inputs:c.bound.inputs}:{...p,workflow:c.bound};
 }
 function pause(signal,ms){guard(signal);return new Promise((resolve,reject)=>{const done=()=>{clearTimeout(timer);signal.removeEventListener('abort',abort);resolve();};const abort=()=>{clearTimeout(timer);signal.removeEventListener('abort',abort);reject(new CommandError('CANCELLED','Workflow interrupted; prior effects cannot be reversed'));};const timer=setTimeout(done,ms);signal.addEventListener('abort',abort,{once:true});});}
 async function execute(p,tab,signal,host){
  if(allSteps(p.workflow.steps).some(s=>s.valueFrom))throw new CommandError('INVALID_ARGUMENTS','Runtime parameters not bound');
- const resolveOperations=host.operations||operations,deadline=host.deadline||MAX_DURATION;
+ const resolveOperations=host.operations||operations,deadline=p.workflow.limits?.ms||host.deadline||MAX_DURATION;
  const start=Date.now(),state={operationId:host.operationId||randomUUID(),workflowName:p.workflow.name,origin:p.workflow.origin,tabId:tab.id,executionType:host.executionType||'workflow',capabilities:p.capabilities,status:'running',currentStep:0,completedSteps:0,totalSteps:p.workflow.steps.length,operations:0,elapsedMs:0,events:[]};
+ if(p.workflow.version===2)Object.assign(state,{totalSteps:p.expanded,iterations:0,deadlineMs:deadline,variables:[]});
  let document=tab.refs.document;
  const publish=()=>{state.elapsedMs=Date.now()-start;host.progress(structuredClone(state));};
  const checkpoint=()=>{guard(signal);if(Date.now()-start>=deadline)throw new CommandError('TIMEOUT','Workflow deadline exceeded');};
  publish();
  try{
-  for(const [index,s] of p.workflow.steps.entries()){
-   checkpoint();state.currentStep=index+1;publish();
    const invoke=async(op,allowInitialNavigation=false)=>{
     checkpoint();if(state.operations>=MAX_OPERATIONS)throw new CommandError('LIMIT','Workflow operation limit exceeded');
     if(state.operations)await pause(signal,100);
@@ -131,10 +133,104 @@ async function execute(p,tab,signal,host){
     state.operations++;
     const result=await host.invoke(op,signal,p.capabilities);
     checkpoint();
-    if(op.navigation)document=tab.refs.document;
+    if(op.navigation){
+     document=tab.refs.document;
+     if(p.workflow.version===2)state.authorityEnded=true;
+    }
     host.check(tab,p.workflow.origin,document,false);
     return result;
    };
+   if(p.workflow.version===2){
+    const {read,compareValues}=require('./program.cjs');
+    const vars=new Map(Object.entries(p.inputs||{}));
+    const ctl={pause:false,step:false};tab.programControl=ctl;
+    const scoped=()=>{checkpoint();host.check(tab,p.workflow.origin,document,false);};
+    const set=(key,value)=>{
+     vars.set(key,value);
+     if(vars.size>40||Buffer.byteLength(JSON.stringify([...vars]))>16384)throw new CommandError('LIMIT','Variable budget exceeded');
+     state.variables=[...vars].map(([name,v])=>({name,type:v===null?'null':Array.isArray(v)?'array':typeof v}));
+    };
+    const condition=async c=>{
+     scoped();
+     if(c.op)return compareValues(c,vars);
+     return invoke({name:'wait condition',cap:'page.read',args:[JSON.stringify(c),'1000']}).catch(e=>{
+      scoped();if(e.code==='TIMEOUT')return false;throw e;
+     });
+    };
+    const run=async list=>{
+     for(const s of list){
+      scoped();
+      state.currentStep++;
+      if(state.currentStep>p.workflow.limits.steps)throw new CommandError('LIMIT','Step budget');
+      const index=state.currentStep;
+      state.action=s.action;state.locator=s.target?Object.keys(s.target).join(', '):'';
+      if(s.breakpoint||ctl.pause){
+       ctl.pause=true;state.status='paused';publish();
+       while(ctl.pause){await pause(signal,100);scoped();}
+       state.status='resuming';publish();
+      }
+      if(ctl.step){ctl.step=false;ctl.pause=true;}
+      state.status='running';publish();
+      let control;
+      switch(s.action){
+       case 'set':set(s.as,read(s.value,vars));break;
+       case 'log':break;
+       case 'stop':case 'break':case 'continue':control=s.action;break;
+       case 'return':{
+        const result=read(s.value,vars);
+        if(Buffer.byteLength(JSON.stringify(result))>4096)throw new CommandError('LIMIT','Result budget');
+        state.returnType=result===null?'null':Array.isArray(result)?'array':typeof result;
+        control='stop';break;
+       }
+       case 'assert':if(!await condition(s.when))throw new CommandError('ASSERTION_FAILED','Assertion failed');break;
+       case 'if':control=await run(await condition(s.when)?s.then:s.otherwise||[]);break;
+       case 'open':
+        await invoke(operations(s)[0]);control='stop';break;
+       case 'forMatches':case 'while':case 'forEach':case 'repeat':{
+        const items=s.action==='forEach'?read(s.value,vars):s.action==='forMatches'?
+          (await invoke({name:'locator preview',args:[JSON.stringify(s.target)],cap:'page.read'})).map(({role,visible,enabled})=>({role,visible,enabled})):null;
+        if(['forEach','forMatches'].includes(s.action)&&(!Array.isArray(items)||items.length>s.count))throw new CommandError('LIMIT','Expected bounded array');
+        for(let i=0;i<(items?items.length:s.count);i++){
+         scoped();
+         if(s.when&&!await condition(s.when))break;
+         if(++state.iterations>p.workflow.limits.iterations)throw new CommandError('LIMIT','Iteration budget');
+         if(items)set(s.as,items[i]);
+         const result=await run(s.steps);
+         if(result==='stop')control=result;
+         if(control||result==='break')break;
+        }
+        break;
+       }
+       case 'wait':
+        state.status='waiting';publish();
+        await invoke({name:'wait condition',args:[JSON.stringify(s.when),String(s.timeoutMs)],cap:'page.read'});
+        state.status='running';break;
+       case 'read':set(s.as,await invoke({name:'locator read',args:[JSON.stringify(s.target),s.property],cap:'page.read'}));break;
+       case 'locate':set(s.as,await invoke({name:'locator count',args:[JSON.stringify(s.target)],cap:'page.read'}));break;
+       default:
+        if(s.target){
+         const [hit]=await invoke({name:'locator find',args:[JSON.stringify(s.target)],cap:'page.read'});
+         const args=[hit.id];
+         if(s.value){
+          const value=read(s.value,vars);
+          if(typeof value!=='string'||!value.length||value.length>512||value==='REPLACE_WITH_NON_SECRET_VALUE')throw new CommandError('INVALID_ARGUMENTS','Expected non-empty string');
+          args.push(value);
+         }
+         tab.workflowTarget={id:hit.id,query:s.target};
+         try{await invoke({name:s.action,args,cap:'page.interact'});}finally{delete tab.workflowTarget;}
+        }else for(const op of operations(s))await invoke(op);
+      }
+      scoped();state.completedSteps++;
+      state.events.push({step:index,action:s.action,status:'completed'});
+      if(state.events.length>50)state.events.shift();
+      publish();
+      if(control)return control;
+     }
+    };
+    await run(p.workflow.steps);
+   }else
+  for(const [index,s] of p.workflow.steps.entries()){
+   checkpoint();state.currentStep=index+1;publish();
    if(s.action==='ifText'){
     let matched=true;
     try{await invoke(resolveOperations(s)[0]);}
@@ -153,8 +249,8 @@ async function execute(p,tab,signal,host){
   checkpoint();host.check(tab,p.workflow.origin,document,false);host.finalize?.(document);
   state.status='completed';publish();return structuredClone(state);
  }catch(e){
-  state.status=signal.aborted?'cancelled':'failed';state.errorCode=e instanceof CommandError&&/^[A-Z_]{1,40}$/.test(e.code)?e.code:'BROWSER_ERROR';
-  state.events.push({step:state.currentStep,action:p.workflow.steps[state.currentStep-1]?.action||'prepare',status:state.status});publish();throw new CommandError(signal.aborted?'CANCELLED':state.errorCode,'Workflow '+state.status+' at step '+state.currentStep+'; earlier effects cannot be reversed');
- }
+  state.status=p.workflow.version!==2?(signal.aborted?'cancelled':'failed'):host.timedOut?.()||e.code==='TIMEOUT'?'timed out':signal.aborted?'cancelled':e.code==='STALE'?'revoked':'failed';state.errorCode=e instanceof CommandError&&/^[A-Z_]{1,40}$/.test(e.code)?e.code:'BROWSER_ERROR';
+  if(state.events.length>=50)state.events.shift();state.events.push({step:state.currentStep,action:state.action||p.workflow.steps[state.currentStep-1]?.action||'prepare',status:state.status});publish();throw new CommandError(signal.aborted?'CANCELLED':state.errorCode,'Workflow '+state.status+' at step '+state.currentStep+'; earlier effects cannot be reversed');
+ }finally{if(p.workflow.version===2)delete tab.programControl;}
 }
 module.exports={validate,plan,prepare,consume,execute,bindParameters,parameterNames,MAX_BYTES,MAX_STEPS,MAX_OPERATIONS,MAX_DURATION};

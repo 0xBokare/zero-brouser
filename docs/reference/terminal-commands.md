@@ -112,6 +112,20 @@ Read-only discovery operates in the active document/selected supported same-orig
 | `workflow validate` | 1–1 | `workflow validate <id>` | `page.read` | Return strict plan summary, capability and parameter requirements |
 | `workflow prepare` | 1–2 | `workflow prepare <id> [parameter-json]` | `page.read` | Review plan; parameter JSON defaults to empty object |
 | `workflow run` | 2–2 | `workflow run <id> <approval-token>` | `page.read` | Execute exact approved plan once |
+| `automation status` | 0–0 | `automation status` | `page.read` | Current tab activity |
+| `automation stop` | 0–0 | `automation stop` | `page.interact` | Cancel workflows and SDK connections |
+| `workflow resume` | 0–0 | `workflow resume` | `page.interact` | Continue after review |
+| `workflow step` | 0–0 | `workflow step` | `page.interact` | Advance a paused program |
+| `workflow pause` | 0–0 | `workflow pause` | `page.interact` | Pause at checkpoint |
+| `workflow show` | 1–1 | `workflow show` | `page.read` | Plan for a saved ID |
+| `workflow logs` | 0–0 | `workflow logs` | `page.read` | Masked events |
+| `wait condition` | 1–2 | `wait condition` | `page.read` | JSON condition and optional timeout in ms |
+| `locator count` | 1–1 | `locator count` | `page.read` | Count JSON locator matches |
+| `locator preview` | 1–1 | `locator preview` | `page.read` | Preview a JSON locator |
+| `locator read` | 2–2 | `locator read` | `page.read` | Internal property read within reviewed program scope |
+| `locator find` | 1–1 | `locator find` | `page.read` | Resolve one JSON locator |
+| `workflow import` | 0–1 | `workflow import` | `page.interact` | No arguments. Choose JSON with the native dialog |
+| `workflow export` | 0–1 | `workflow export` | `page.interact` | Supply one saved ID and review the destination |
 | `workflow status` | 0–0 | `workflow status` | `page.read` | Current execution status |
 | `workflow stop` | 0–0 | `workflow stop` | `page.read` | Request cancellation |
 | `record start` | 0–0 | `record start` | `page.read` | Opt in to manual main-frame event recording |

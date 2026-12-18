@@ -24,11 +24,12 @@ const request=z.discriminatedUnion('action',[
  z.strictObject({action:z.literal('save'),id:id.nullable(),workflow:z.unknown()}),
  z.strictObject({action:z.literal('delete'),id}),
  z.strictObject({action:z.literal('import')}),
+ z.strictObject({action:z.literal('diagnostics'),id}),
  z.strictObject({action:z.literal('export'),id})
 ]);
 function registerWorkflowLibrary({ipcMain,win,getDialogWindow=()=>win,requireExpected=()=>false,dialog,executor,current,store,recording,isTrusted}){
  let dialogPending=false,lastDirectory;
- ipcMain.handle('zero:workflow-library',async(e,input,expected)=>{
+ async function library(e,input,expected){
   if(!isTrusted(e))throw Error('Untrusted IPC sender');if(requireExpected(e)&&!expected)throw Error('Tool library requires document context');
   const req=request.parse(input),tab=current();requireContext(tab,expected);const document=tab.refs.document;
   if(tab.private||tab.retiring)throw Error('Workflow library unavailable in private or recovering tab');
@@ -53,6 +54,17 @@ function registerWorkflowLibrary({ipcMain,win,getDialogWindow=()=>win,requireExp
    const row=store.save(null,validate(JSON.parse(raw)));
    lastDirectory=path.dirname(selected.filePaths[0]);console.info('WORKFLOW_IMPORT persisted');return row;
   }
+  if(req.action==='diagnostics'){
+   const status=tab.workflowStatus;
+   if(!status||status.operationId!==req.id||status.executionType!=='workflow')throw Error('No matching workflow');
+   const {elapsedMs,operations,completedSteps,errorCode}=status;
+   const events=status.events.slice(-50).map(({step,action,status})=>({step,action,status}));
+   const file=await dialog.showSaveDialog(getDialogWindow(),{title:'Export masked diagnostics',defaultPath:'bowl-diagnostics.json',filters:[{name:'JSON',extensions:['json']}]});
+   if(file.canceled||!file.filePath)return null;
+   const same=()=>{check();if(tab.workflowStatus!==status)throw Error('Operation changed');};
+   same();await safeExport(file.filePath,JSON.stringify({elapsedMs,operations,completedSteps,errorCode,events},null,2)+'\n',same);
+   return true;
+  }
   const workflow=store.get(req.id);
   const selected=await dialog.showSaveDialog(getDialogWindow(),{title:'Export workflow definition (review for sensitive data)',defaultPath:'bowl-workflow.json',filters:[{name:'JSON',extensions:['json']}]});
   if(selected.canceled||!selected.filePath)return null;
@@ -60,6 +72,8 @@ function registerWorkflowLibrary({ipcMain,win,getDialogWindow=()=>win,requireExp
   await safeExport(selected.filePath,JSON.stringify(workflow,null,2)+'\n',()=>{check();if(executor.jobs.size||executor.recoveries.size)throw Error('Browser operation started during export');if(JSON.stringify(store.get(req.id))!==JSON.stringify(workflow))throw Error('Saved definition changed during export');});
   lastDirectory=path.dirname(selected.filePath);return true;
   }finally{dialogPending=false;}
- });
+ }
+ ipcMain.handle('zero:workflow-library',library);
+ return library;
 }
 module.exports={registerWorkflowLibrary,readImport};

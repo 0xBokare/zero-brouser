@@ -67,7 +67,7 @@ const {installEditing,installPageShortcuts}=require('./main/browser/editing.cjs'
 const {iconData}=require('./main/browser/favicon.cjs');
 const {clampBounds}=require('./main/browser/viewport.cjs');
 let layout,terminalSync=()=>{},terminalClose=()=>false;
-let automation,win,downloads,permissions,printing,sessionStore,store,workflowStore,scriptStore,extensionStore,gateway,active=0,next=1,revision=0,closing=false;const tabs=new Map(),closedTabs=[],privatePurges=new Set();let bounds={x:0,y:0,width:0,height:0};
+let libraryRequest,automation,win,downloads,permissions,printing,sessionStore,store,workflowStore,scriptStore,extensionStore,gateway,active=0,next=1,revision=0,closing=false;const tabs=new Map(),closedTabs=[],privatePurges=new Set();let bounds={x:0,y:0,width:0,height:0};
 function dialogWindow(){const focused=BrowserWindow.getFocusedWindow();return focused&&layout&&[...layout.windows.values()].includes(focused)?focused:win;}
 const eligible=t=>!!t&&!closing&&!t.retiring&&!t.contents.isDestroyed()&&t.isInteractive()&&!executor.jobs.has(t.id)&&!executor.recoveries.has(t.id);
 function current(){const t=tabs.get(active);if(!t)throw Error('No active tab');return t;}
@@ -162,6 +162,14 @@ cmd('reload',0,0,t=>{t.view.webContents.reload();return 'Reload requested';});
 cmd('demo open',0,0,async(t,_,s)=>{if(t.private)throw new CommandError('DENIED','Demo unavailable in private tabs');guard(s);const url=await demo.open();guard(s);await t.view.webContents.loadURL(url);return 'Loaded local practice page';},{capabilities:['browser.navigate'],description:'Open fixed local practice page',timeout:30000});
 cmd('page title',0,0,t=>t.view.webContents.getTitle());cmd('page url',0,0,t=>redactedURL(t.view.webContents.getURL()));cmd('page info',0,0,t=>({title:t.view.webContents.getTitle(),url:redactedURL(t.view.webContents.getURL())}));
 cmd('dom tree',0,1,(t,[limit='300'],signal)=>{if(!/^\d+$/.test(limit)||Number(limit)<1||Number(limit)>500)throw new CommandError('INVALID_ARGUMENTS','DOM node limit must be 1–500');return domTree.tree(t,Number(limit),signal);},{description:'Read a bounded tag-only DOM structure in the selected same-origin frame',capabilities:['page.read']});
+const locators=require('./core/locators.cjs');
+function queryJSON(raw){try{return JSON.parse(raw);}catch{throw new CommandError('INVALID_ARGUMENTS','Expected quoted JSON');}}
+for(const mode of ['find','count','preview'])cmd('locator '+mode,1,1,(t,[raw],s)=>locators.preview(t,queryJSON(raw),s,mode),{capabilities:['page.read'],sensitive:true,description:'Match a quoted JSON locator in the active document'});
+cmd('locator read',2,2,(t,[raw,key],s)=>{
+ if(!t.workflowScope||!t.programControl)throw new CommandError('DENIED','Reads require a reviewed program');
+ return locators.read(t,queryJSON(raw),key,s);
+},{capabilities:['page.read'],sensitive:true,description:'Read a bounded property during reviewed execution'});
+cmd('wait condition',1,2,(t,[raw,ms],s)=>locators.wait(t,queryJSON(raw),waiting.timeout(ms),s),{capabilities:['page.read'],sensitive:true,timeout:35000});
 cmd('page scan',0,1,(t,[limit='200'],s)=>{if(!/^\d+$/.test(limit)||Number(limit)<1||Number(limit)>500)throw new CommandError('INVALID_ARGUMENTS','Scan limit must be 1–500');const pending=elements.scan(t,Number(limit),s);state();return pending;},{timeout:60000});
 cmd('element list',0,2,(t,[offset='0',limit='50'])=>{if(!/^\d+$/.test(offset)||!/^\d+$/.test(limit)||Number(limit)<1||Number(limit)>500)throw new CommandError('INVALID_ARGUMENTS','Use offset and limit (1–500)');return t.refs.list().slice(Number(offset),Number(offset)+Number(limit));});
 cmd('element info',1,1,(t,[target])=>{const {backendNodeId,contextId,...r}=t.refs.resolve(target);return r;},{sensitive:true});
@@ -191,11 +199,42 @@ cmd('script validate',1,1,(t,[id])=>{if(t.private)throw new CommandError('DENIED
 for(const name of ['script prepare','script run'])cmd(name,1,1,()=>{throw new CommandError('UNAVAILABLE','Executable JavaScript disabled pending verified isolation');},{capabilities:['page.read'],description:'Unavailable until runtime isolation is verified'});
 cmd('script stop',0,0,()=>({requested:false,status:'disabled',message:'No executable script runtime'}),{capabilities:['page.read'],observation:true,description:'Report that no script is running'});
 cmd('script status',0,0,()=>({status:'disabled',executionEnabled:false}),{capabilities:['page.read'],observation:true,description:'Report script runtime availability'});
+for(const action of ['import','export'])cmd('workflow '+action,0,1,async(t,args,_signal,sender)=>{
+ if(!sender)throw new CommandError('DENIED','Requires trusted console');
+ if((action==='export')!==Boolean(args.length))throw new CommandError('INVALID_ARGUMENTS','Import takes no arguments. Export takes a saved ID.');
+ const req=action==='import'?{action}:{action,id:args[0]};
+ const result=await libraryRequest(sender,req,{tabId:t.id,documentId:t.refs.document});
+ return result?{completed:true,id:result.id||args[0]}:{completed:false};
+},{capabilities:['page.interact'],observation:true});
 cmd('workflow list',0,0,t=>{if(t.private)throw new CommandError('DENIED','Workflow library unavailable in private tabs');return workflowStore.summary();},{capabilities:['page.read']});
 cmd('workflow validate',1,1,(t,[id])=>{if(t.private)throw new CommandError('DENIED','Workflow library unavailable in private tabs');const p=workflows.plan(workflowStore.get(id));return {name:p.workflow.name,origin:p.workflow.origin,steps:p.workflow.steps.length,operationCount:p.operationCount,capabilities:p.capabilities,parameters:p.parameters};},{capabilities:['page.read']});
 cmd('workflow prepare',1,2,(t,[id,raw='{}'])=>{let params;try{params=JSON.parse(raw);}catch{throw new CommandError('INVALID_ARGUMENTS','Invalid runtime parameter JSON');}return gateway.prepare(t,id,params);},{capabilities:['page.read'],sensitive:true,description:'Review and request a one-use execution approval'});
 cmd('workflow run',2,2,(t,[id,token],s)=>gateway.run(t,id,token,s),{capabilities:['page.read'],timeout:90000,sensitive:true,description:'Execute an approved saved workflow on the active visible tab'});
 cmd('workflow stop',0,0,()=>null,{capabilities:['page.read'],interrupt:true});
+
+cmd('workflow logs',0,0,t=>t.workflowStatus?.events||[],{capabilities:['page.read'],observation:true});
+cmd('workflow show',1,1,(t,[id])=>{
+ if(t.private)throw new CommandError('DENIED','Private tab');
+ const plan=workflows.plan(workflowStore.get(id));
+ return {steps:plan.review||plan.workflow.steps.map(s=>s.action),capabilities:plan.capabilities};
+},{capabilities:['page.read'],observation:true});
+for(const action of ['pause','step','resume'])cmd('workflow '+action,0,0,t=>{
+ const ctl=t.programControl;
+ if(!ctl||t.private||executor.jobs.get(t.id)?.name!=='workflow run')throw new CommandError('UNAVAILABLE','No active programmable workflow');
+ if(action!=='pause'&&t.workflowStatus?.status!=='paused')throw new CommandError('BUSY','Wait for a paused checkpoint');
+ ctl.pause=action==='pause';ctl.step=action==='step';
+ if(ctl.pause&&t.workflowStatus.status!=='paused'){t.workflowStatus.status='pausing';state();}
+ return {requested:action};
+},{capabilities:['page.interact'],observation:true});
+cmd('automation stop',0,0,()=>{
+ automation?.stopAll();
+ for(const t of tabs.values()){
+  t.workflowChallenge=null;
+  if(executor.jobs.get(t.id)?.name==='workflow run')executor.abort(t);
+ }
+ return {stopped:true};
+},{capabilities:['page.interact'],observation:true});
+cmd('automation status',0,0,t=>({clients:automation?.clientCount(t.id)||0,workflow:t.workflowStatus?.status||'idle'}),{capabilities:['page.read'],observation:true});
 cmd('workflow status',0,0,t=>t.workflowStatus||{status:'idle'},{capabilities:['page.read'],observation:true});
 cmd('tab recover',0,1,(t,[confirmation],s)=>recoverTarget(t,s,confirmation),{recovery:true,timeout:120000,capabilities:['tab.manage'],description:'Request or confirm disposal of a crashed or cancellation-blocked target',sensitive:true,example:'tab recover'});
 cmd('tab new',0,0,()=>add());cmd('tab private',0,0,()=>add(true));cmd('tab list',0,0,()=>[...tabs.keys()]);cmd('tab reorder',2,2,(_t,[from,to])=>{const a=tabId(from),b=tabId(to);if(!tabs.has(a)||!tabs.has(b))throw new CommandError('INVALID_ARGUMENTS','Unknown tab');if(a!==b){const items=[...tabs].filter(([id])=>id!==a),index=items.findIndex(([id])=>id===b);items.splice(index,0,[a,tabs.get(a)]);tabs.clear();for(const [id,t] of items)tabs.set(id,t);state();}return [...tabs.keys()];});cmd('tab switch',1,1,(_t,[id])=>{show(tabId(id));return 'Switched';});cmd('tab close',1,1,(_t,[id])=>close(tabId(id)));
@@ -269,10 +308,10 @@ downloads=createDownloads({dialog,shell,window:()=>win,lookup,eligible,focused,g
 permissions=createPermissions({dialog,window:()=>win,lookup,eligible,focused,gesture});
 printing=createPrinting({dialog,window:()=>win,eligible});
 const terminalIpc=registerIpc({ipcMain,win,layout,Menu,clipboard,store,downloads,permissions,sessionStore,chromeAction,dialog,registry,executor,tabs,current,snapshot,state,hasActive:()=>tabs.has(active),isClosing:()=>closing,applyBounds:value=>{if((!value.width||!value.height)&&(bounds.width>0&&bounds.height>0)){clearFind(current());authorization.revoke(current());current().workflowChallenge=null;current().securityChallenge=null;current().extensionChallenge=null;current().extensionInstall=null;executor.abort(current());void recorder.pause(current());}bounds=value;displayPage(current());layout?.setViewport(value);}});terminalSync=terminalIpc.sync;terminalClose=terminalIpc.closeTerminal;
-automation=createAutomationServer({adapter:createAutomationAdapter({tabs,current,isActive:id=>active===id,isClosing:()=>closing,executor,dialog,window:()=>win,state,version:require('../package.json').version}),changed:state});
+automation=createAutomationServer({adapter:createAutomationAdapter({gateway,workflowStore,tabs,current,isActive:id=>active===id,isClosing:()=>closing,executor,dialog,window:()=>win,state,version:require('../package.json').version}),changed:state});
 registerAutomation({ipcMain,win,server:automation,isClosing:()=>closing});
 const local=registerLocal({ipcMain,win,layout,dialog,shell,html:path.join(__dirname,'renderer-dist','index.html'),profileDir:app.getPath('userData'),isClosing:()=>closing});
-registerWorkflowLibrary({ipcMain,win,getDialogWindow:dialogWindow,requireExpected:e=>!isTrustedSender(win.webContents,e),dialog,executor,current,store:workflowStore,recording:recorder.preview,isTrusted:e=>!closing&&(isTrustedSender(win.webContents,e)||layout.role(e)==='workspace'&&layout.visible('workspace')||layout.groupToolVisible(layout.role(e),'workflows'))});
+libraryRequest=registerWorkflowLibrary({ipcMain,win,getDialogWindow:dialogWindow,requireExpected:e=>!isTrustedSender(win.webContents,e),dialog,executor,current,store:workflowStore,recording:recorder.preview,isTrusted:e=>!closing&&(isTrustedSender(win.webContents,e)||layout.role(e)==='workspace'&&layout.visible('workspace')||layout.groupToolVisible(layout.role(e),'workflows'))});
 registerScriptLibrary({ipcMain,win,getDialogWindow:dialogWindow,requireExpected:e=>!isTrustedSender(win.webContents,e),dialog,executor,current,store:scriptStore,isTrusted:e=>!closing&&(isTrustedSender(win.webContents,e)||layout.role(e)==='workspace'&&layout.visible('workspace')||layout.groupToolVisible(layout.role(e),'scripts'))});
 win.on('resize',()=>{if(!closing&&tabs.has(active)&&!current().retiring){const b=clampBounds(bounds,win.getContentSize());displayPage(current(),b);layout?.setViewport(b);}});
 win.loadFile(path.join(__dirname,'renderer-dist','index.html'));win.webContents.once('did-finish-load',()=>{let saved=null;try{saved=sessionStore.consume(store.settings().startupMode==='restore');}catch{console.warn('Session restoration unavailable');}if(saved){const ids=saved.tabs.map(url=>{const id=add(false,false),t=tabs.get(id);t.pendingRestore=url;return id;});show(ids[saved.active]);}else add();layout.restore();});let shutdownComplete=false,discardApproved=false,closePrompt=false;

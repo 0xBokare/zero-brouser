@@ -48,9 +48,25 @@ function createServer({adapter,now=Date.now,changed=()=>{}}){
   if(q.method==='session.info'){reply(c,id,info(c));return;}
   if(q.method==='session.capabilities'){reply(c,id,[...c.caps]);return;}
   if(q.method==='events.subscribe'||q.method==='events.unsubscribe'){c.subscribed=q.method==='events.subscribe';reply(c,id,{subscribed:c.subscribed});return;}
+  if(['workflow.status','workflow.pause','workflow.resume'].includes(q.method)){
+   const op=c.operation,t=c.scope.tab;
+   if(!op||op.controller.signal.aborted||op.method!=='workflow.run'||op.id!==params.data.id||!t?.programControl){fail(c,id,error('OPERATION_BUSY'));return;}
+   try{c.scope.authority();adapter.validate(c.scope,true);}catch(e){fail(c,id,e);return;}
+   const st=t.workflowStatus;
+   if(q.method==='workflow.pause')t.programControl.pause=true;
+   if(q.method==='workflow.resume'){
+    if(st.status!=='paused'){fail(c,id,error('OPERATION_BUSY'));return;}
+    t.programControl.pause=false;
+   }
+   reply(c,id,{status:st.status,step:st.currentStep});return;
+  }
   if(c.operation){fail(c,id,error('OPERATION_BUSY'));return;}
+  if(q.method==='workflow.run'||q.method==='workflow.validate'){
+   if(!['metadata','discover','extract','interact'].every(k=>c.caps.has(k))){fail(c,id,error('CAPABILITY_DENIED'));return;}
+   if(q.method==='workflow.run'&&c.mutations){fail(c,id,error('RATE_LIMITED'));return;}
+  }
   if(spec.kind!=='read'&&c.mutations>=limits.mutations){fail(c,id,error('RATE_LIMITED'));return;}
-  if(spec.kind!=='read')c.mutations++;
+  if(spec.kind!=='read')c.mutations+=q.method==='workflow.run'?limits.mutations:1;
   // The adapter publishes the actual job transitions. Transport operation
   // details are read via status(), never part of the shell's tab snapshot.
   const controller=new AbortController(),operation={id,method:q.method,controller,navigation:spec.kind==='navigation'};c.operation=operation;event(c,'operation.started',{id,method:q.method});let resultStatus='completed';

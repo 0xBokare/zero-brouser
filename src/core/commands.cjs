@@ -72,7 +72,7 @@ class Executor {
       throw new CommandError('DENIED','Capability denied');
     const data=await entry.handler(tab,args,signal);guard(signal);return data;
   }
-  async run(tab,line) {
+  async run(tab,line,sender) {
     const start=Date.now(),operationId=randomUUID(),documentId=tab.refs?.document;
     let job,timer,command;
     const result=fields=>({operationId,tabId:tab.id,documentId,scanGeneration:tab.refs?.generation,command,durationMs:Date.now()-start,...fields});
@@ -80,7 +80,7 @@ class Executor {
       const {entry,args}=this.registry.match(line);command=entry.name;
       if(!this.authorize(entry.capabilities,tab))throw new CommandError('DENIED','Capability denied');
       if(entry.name==='stop'||entry.interrupt)return result({ok:true,data:this.stop(tab),message:'Stop request processed'});
-      if(entry.observation)return result({ok:true,data:await entry.handler(tab,args,new AbortController().signal),message:'Completed'});
+      if(entry.observation)return result({ok:true,data:await entry.handler(tab,args,new AbortController().signal,sender),message:'Completed'});
       const existing=this.jobs.get(tab.id);
       if(this.recoveries.has(tab.id))throw new CommandError('BUSY','Target recovery is in progress');
       if(tab.retiring)throw new CommandError('RECOVERY_BLOCKED','Target quarantined; close the application');
