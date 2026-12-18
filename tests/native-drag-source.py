@@ -8,7 +8,7 @@ from gi.repository import Gtk, Gdk
 target = Path(sys.argv[1]).resolve(strict=True)
 if target.name != "upload.txt" or not target.parent.parent.name.startswith("owl-native-browser-"):
     raise SystemExit("Only the isolated synthetic fixture is allowed")
-window = Gtk.Window(title="0xOwl fixture drag source")
+window = Gtk.Window(title="Bowl fixture drag source")
 window.set_default_size(220, 90)
 window.move(20, 150)
 window.set_keep_above(True)

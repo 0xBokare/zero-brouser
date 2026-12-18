@@ -8,7 +8,7 @@ Use a local two-page HTML/PDF fixture with page-specific markers. Verify cancel 
 
 ## Phase 10.2 implementation (qualification pending)
 
-Browser menu Print page and Ctrl+P now use an explicit trusted browser confirmation, exact tab/document/URL scope recheck, one pending job, and native WebContents.print with silent:false. Private prompt warns that printer output/history is not private. Cancellation, stale scope and native callback failure are handled without logging printer details. Once a native job is submitted it cannot be recalled by 0xOwl. Unit tests exercise policy; native X11 confirmation cancellation test added. Actual native system print options/output, no-printer behavior and guest window.print background policy remain unqualified; no physical or virtual output claimed. No new automation/extension permission.
+Browser menu Print page and Ctrl+P now use an explicit trusted browser confirmation, exact tab/document/URL scope recheck, one pending job, and native WebContents.print with silent:false. Private prompt warns that printer output/history is not private. Cancellation, stale scope and native callback failure are handled without logging printer details. Once a native job is submitted it cannot be recalled by Bowl. Unit tests exercise policy; native X11 confirmation cancellation test added. Actual native system print options/output, no-printer behavior and guest window.print background policy remain unqualified; no physical or virtual output claimed. No new automation/extension permission.
 
 ## 2026-12-16 continuation
 

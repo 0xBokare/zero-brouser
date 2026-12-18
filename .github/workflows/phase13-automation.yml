@@ -1,9 +1,9 @@
 name: Phase 13 automation protocol qualification
 on:
   push:
-    branches: [phase-13/browser-automation-protocol]
+    branches: [phase-13/browser-automation-protocol, phase-14.1/bowl-rebranding]
   pull_request:
-    branches: [phase-12/native-terminal-project-workspace]
+    branches: [phase-12/native-terminal-project-workspace, phase-13/browser-automation-protocol]
 permissions:
   contents: read
 jobs:

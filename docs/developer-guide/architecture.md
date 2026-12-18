@@ -1,6 +1,6 @@
 # Application architecture
 
-0xOwl uses an Electron main process to own browser targets and privileged operations. Trusted local React chrome is separate from untrusted guest WebContentsView content. The same command registry and bounded executor back terminal and application features; workflow and extension adapters may invoke only registered allowed operations.
+Bowl uses an Electron main process to own browser targets and privileged operations. Trusted local React chrome is separate from untrusted guest WebContentsView content. The same command registry and bounded executor back terminal and application features; workflow and extension adapters may invoke only registered allowed operations.
 
 ## Components and boundaries
 

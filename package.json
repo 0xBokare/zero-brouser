@@ -1,10 +1,10 @@
 {
   "name": "0xowl",
   "productName": "zero-brouser",
-  "displayName": "0xOwl",
+  "displayName": "Bowl",
   "version": "0.0.1",
   "private": true,
-  "description": "A terminal-first programmable Chromium browser for developers, automation, data extraction and security research.",
+  "description": "A browser with a built-in terminal. Browse. Script. Automate. Investigate.",
   "main": "src/main.cjs",
   "scripts": {
     "start": "npm run renderer:build && electron .",

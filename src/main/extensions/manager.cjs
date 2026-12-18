@@ -22,7 +22,7 @@ function registerExtensions({cmd,store,executor,tabs,isActive,getWindow,dialog,s
  return {approvalRequired:true,command:'extension confirm '+token,manifest:candidate.manifest,previousVersion:candidate.previousVersion,added:candidate.added,removed:candidate.removed,warning:'Review all declared capabilities and operations. Confirm installs this exact definition disabled. SHA-256 checks integrity, not publisher identity.',digest:manifest.digest(candidate.manifest)};}
  async function install(t,args,signal,update=false){check(t);unlocked(t);t.extensionInstall=null;const doc=t.refs.document;
  if(args[0]){const m=catalog().find(x=>x.id===args[0]);if(!m)fail('Unknown bundled extension','UNAVAILABLE');return review(t,m,'bundled',update);}
- const selected=await dialog.showOpenDialog(getWindow(),{title:update?'Update 0xOwl extension JSON':'Install 0xOwl extension JSON',buttonLabel:'Review',properties:['openFile'],filters:[{name:'0xOwl extension JSON',extensions:['json']}]});
+ const selected=await dialog.showOpenDialog(getWindow(),{title:update?'Update Bowl extension JSON':'Install Bowl extension JSON',buttonLabel:'Review',properties:['openFile'],filters:[{name:'Bowl extension JSON',extensions:['json']}]});
  guard(signal);check(t,doc);if(selected.canceled)return {cancelled:true};if(selected.filePaths.length!==1)fail('Select one package');
  let data;try{data=JSON.parse(await readImport(selected.filePaths[0],manifest.MAX_PACKAGE));}catch{fail('Invalid or oversized UTF-8 JSON package','INVALID_EXTENSION');}
  guard(signal);check(t,doc);return review(t,data,'local',update);}

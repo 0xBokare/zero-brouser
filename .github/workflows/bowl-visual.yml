@@ -1,0 +1,69 @@
+name: Bowl overhead visual qualification
+on:
+  push:
+    branches: [phase-14.1/bowl-rebranding]
+  pull_request:
+    branches: [phase-13/browser-automation-protocol]
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: a3f82dca85bd89834ecab7b767cd45ceb4b538db
+          path: phase14.1-baseline
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: |
+          npm ci
+          node scripts/icon.cjs --vectors
+          git diff --exit-code -- docs/branding src/renderer/assets
+          node --test tests/branding.test.cjs
+          npm run renderer:build
+          cmp src/renderer/assets/icon.svg src/renderer-dist/assets/icon-????????.svg
+          cmp src/renderer/assets/icon-light.svg src/renderer-dist/assets/icon-light-????????.svg
+          ln -s "$PWD/node_modules" phase14.1-baseline/node_modules
+          (cd phase14.1-baseline && npm run renderer:build)
+      - name: Produce full legacy-reference inventory
+        run: |
+          node scripts/branding-audit.cjs
+          node -e 'for(const e of require("./test-diagnostics/branding-inventory.json").entries.filter(x=>x.category==="manual-review")){const s=require("fs").readFileSync(e.file,"utf8").split(/\r?\n/)[e.line-1];console.log("BOWL_MANUAL "+JSON.stringify({...e,context:s.slice(0,600)}))}'
+      - run: |
+          node node_modules/electron/install.js
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+          sudo apt-get update -qq
+          sudo apt-get install -y openbox wmctrl xdotool scrot python3-markdown
+      - name: Actual before and after native browser windows
+        run: |
+          for label in before after; do
+            source="$PWD"
+            if test "$label" = before; then source="$PWD/phase14.1-baseline"; fi
+            xvfb-run -a -s '-screen 0 1600x1000x24' bash -e -c 'openbox >/tmp/bowl-visual-wm.log 2>&1 & for i in $(seq 1 50); do wmctrl -m >/dev/null 2>&1 && break; sleep .1; done; wmctrl -m; timeout --signal=TERM --kill-after=5s 120s ./node_modules/.bin/electron tests/bowl-visual.cjs "$1" "$2"' _ "$source" "$label"
+          done
+      - name: Actual vector and raster sizes and local README rendering
+        run: |
+          /usr/bin/python3 scripts/bowl-visual-sheet.py "$PWD" "$PWD/phase14.1-baseline" "$PWD/test-diagnostics/bowl-visual"
+          xvfb-run -a -s '-screen 0 1600x1000x24' bash -e -c 'openbox >/tmp/bowl-sheet-wm.log 2>&1 & sleep .5; timeout --kill-after=5s 30s ./node_modules/.bin/electron tests/bowl-asset-capture.cjs test-diagnostics/bowl-visual test-diagnostics/bowl-visual'
+      - name: Index screenshot dimensions and provenance
+        run: python3 scripts/capture-inventory.py test-diagnostics/bowl-visual '*.png' ${{ github.event.pull_request.head.sha || github.sha }} a3f82dca85bd89834ecab7b767cd45ceb4b538db
+      - name: Record exact source and capture checksums
+        if: always()
+        run: |
+          mkdir -p test-diagnostics/bowl-visual
+          git rev-parse HEAD > test-diagnostics/bowl-visual/browser-revision.txt
+          (cd test-diagnostics/bowl-visual; find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: bowl-overhead-visual-evidence
+          path: test-diagnostics/
+          if-no-files-found: error

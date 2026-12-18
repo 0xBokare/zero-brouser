@@ -40,14 +40,14 @@ app.whenReady().then(async()=>{
   const review=await ok('extension prepare zero.table-exporter');
   assert.equal((await ok(review.command)).status.status,'completed');
   assert.equal((await ok('extension info zero.link-collector')).enabled,true);
-  stage='layout persistence';await ui('window.zero.layout({action:"side",side:"left"})');await ui('window.zero.layout({action:"mode",kind:"terminal",mode:"floating"})');await until(()=>{const terminal=BrowserWindow.getAllWindows().find(w=>w.getTitle()==='0xOwl Terminal'&&w.isVisible());if(!terminal)return false;const saved=JSON.parse(require('node:fs').readFileSync(require('node:path').join(profile,'zero-layout.json'),'utf8'));const bounds=terminal.getBounds();return saved.terminalRect&&['x','y','width','height'].every(k=>saved.terminalRect[k]===bounds[k]);});assert.equal((await ui('window.zero.getState().then(s=>s.layout)')).terminal,'floating');
+  stage='layout persistence';await ui('window.zero.layout({action:"side",side:"left"})');await ui('window.zero.layout({action:"mode",kind:"terminal",mode:"floating"})');await until(()=>{const terminal=BrowserWindow.getAllWindows().find(w=>w.getTitle()==='Bowl Terminal'&&w.isVisible());if(!terminal)return false;const saved=JSON.parse(require('node:fs').readFileSync(require('node:path').join(profile,'zero-layout.json'),'utf8'));const bounds=terminal.getBounds();return saved.terminalRect&&['x','y','width','height'].every(k=>saved.terminalRect[k]===bounds[k]);});assert.equal((await ui('window.zero.getState().then(s=>s.layout)')).terminal,'floating');
   stage='peer verification';report('ready');console.log('PROFILE_PRIMARY_READY');
   await until(()=>require('node:fs').existsSync(require('node:path').join(profile,'finish-probe')),60000);
   assert.equal((await ok('extension info zero.table-exporter')).enabled,true);
  }else if(mode==='restart'){
   assert.equal(rows.installed.length,2);
   assert(rows.installed.every(r=>r.enabled&&!r.reviewRequired));
-  stage='layout restore';const restored=await ui('window.zero.getState().then(s=>s.layout)');assert.equal(restored.side,'left');assert.equal(restored.terminal,'floating');await until(()=>BrowserWindow.getAllWindows().some(w=>w.getTitle()==='0xOwl Terminal'&&w.isVisible()));await ui('window.zero.layout({action:"reset"})');await until(()=>BrowserWindow.getAllWindows().length===1);assert.equal((await ui('window.zero.getState().then(s=>s.layout)')).terminal,'hidden');console.log('PHASE8_PROFILE_LAYOUT_RESTART_VERIFIED');
+  stage='layout restore';const restored=await ui('window.zero.getState().then(s=>s.layout)');assert.equal(restored.side,'left');assert.equal(restored.terminal,'floating');await until(()=>BrowserWindow.getAllWindows().some(w=>w.getTitle()==='Bowl Terminal'&&w.isVisible()));await ui('window.zero.layout({action:"reset"})');await until(()=>BrowserWindow.getAllWindows().length===1);assert.equal((await ui('window.zero.getState().then(s=>s.layout)')).terminal,'hidden');console.log('PHASE8_PROFILE_LAYOUT_RESTART_VERIFIED');
   console.log('PROFILE_RESTART_VERIFIED');
  }else{assert.equal(rows.installed.length,0);const layout=await ui('window.zero.getState().then(s=>s.layout)');assert.equal(layout.workspace,'hidden');assert.equal(layout.terminal,'hidden');console.log('PROFILE_INDEPENDENT_VERIFIED');}
  stage='shutdown';report('closing');w.close();

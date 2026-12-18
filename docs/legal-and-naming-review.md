@@ -1,5 +1,7 @@
 # Legal and naming review — preliminary, 2026-12-16
 
+> Historical pre-Bowl record. See the [current migration](bowl-identity-migration.md) for naming and repository status.
+
 Product 0xOwl remains unchanged; 0xBrowser withdrawn. Not a legal opinion or clearance.
 
 | Search/source | Observation |

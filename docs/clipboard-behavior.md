@@ -1,6 +1,6 @@
 # Clipboard behavior
 
-Use ordinary Ctrl+C/X/V/A for editable browser/omnibox fields and page selection. Native context menus target the originating WebContents. Ctrl+Shift+C/V/A in 0xOwl Terminal copies selected sanitized text, pastes bounded text, and selects output. Ctrl+C remains cancellation while an operation is active; an idle selection can be copied. Inspector Copy copies a reference; DOM structure Copy copies bounded tag-only rows. Workflow/script editors are ordinary trusted inputs.
+Use ordinary Ctrl+C/X/V/A for editable browser/omnibox fields and page selection. Native context menus target the originating WebContents. Ctrl+Shift+C/V/A in Bowl Console copies selected sanitized text, pastes bounded text, and selects output. Ctrl+C remains cancellation while an operation is active; an idle selection can be copied. Inspector Copy copies a reference; DOM structure Copy copies bounded tag-only rows. Workflow/script editors are ordinary trusted inputs.
 
 The trusted clipboard IPC requires exact sender/frame and focused WebContents. Terminal paste is capped at 4096 characters; copy is validated and sanitized. No clipboard contents are written to diagnostics. Website clipboard permissions remain denied; OS-native user editing is distinct from granting JavaScript clipboard APIs. Linux CLIPBOARD and PRIMARY selections are not interchangeable; use explicit copy/paste for CLIPBOARD.
 

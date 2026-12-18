@@ -2,7 +2,9 @@
 
 Use [system requirements](system-requirements.md) first. No public GitHub release or npm installation is available.
 
-## Verified internal package
+## Internal package
+
+For a new Bowl candidate use the exact inventory from [PR #19](https://github.com/0xBokare/zero-brouser/pull/19) and substitute `Bowl-0.0.1-linux-x64.AppImage` below. The following older candidate retains its original filename and checksum. Never mix inventories.
 
 Download the complete ZIP from [current candidate](../release/current-candidate.md). Sign in if required; artifacts are temporary. Extract into a new directory. Compare the expected SHA-256 on the candidate page with the local AppImage and verify the provided manifest.
 

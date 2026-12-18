@@ -1,4 +1,6 @@
 'use strict';
+// Historical pre-Bowl owl geometry. Not the current icon generator.
+// Do not regenerate current assets from this source.
 // Editable, shared vector geometry adapted from the maintainer-approved owl concept.
 // All SVGs and PNGs use the same paths; no rendering dependency or external font.
 const shapes={

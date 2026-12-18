@@ -22,12 +22,16 @@ log="test-diagnostics/packaged-launch-$label.log"
 pid=$!
 for i in $(seq 1 100); do
   kill -0 "$pid"
-  window=$(wmctrl -lp | awk -v pid="$pid" '$3 == pid && /0xOwl/ {print $1; exit}')
+  window=$(wmctrl -lp | awk -v pid="$pid" '$3 == pid && /Bowl/ {print $1; exit}')
   if [[ -n "$window" ]]; then
     if tr '\0' '\n' < "/proc/$pid/cmdline" | grep -Fxq -- '--no-sandbox'; then
       echo 'Packaged browser launched without sandbox'; exit 1
     fi
-    echo 'Packaged 0xOwl window observed'
+    echo 'Packaged Bowl window observed'
+    wmctrl -ia "$window"
+    sleep 1
+    kill -0 "$pid"
+    scrot -o "test-diagnostics/bowl-packaged-launch-$label.png"
     wmctrl -ic "$window"
     for n in $(seq 1 200); do
       if ! kill -0 "$pid" 2>/dev/null; then

@@ -2,7 +2,7 @@
 const {app,BrowserWindow,WebContentsView,ipcMain,session,dialog,Menu,clipboard,screen,nativeImage,shell}=require('electron');
 // Fail closed if an external launcher attempts to disable Chromium's sandbox.
 if(['no-sandbox','disable-setuid-sandbox'].some(flag=>app.commandLine.hasSwitch(flag)||process.argv.includes('--'+flag))){
-  console.error('0xOwl refuses to run without Chromium sandboxing.');
+  console.error('Bowl refuses to run without Chromium sandboxing.');
   app.exit(1);
 }
 app.enableSandbox();
@@ -15,7 +15,7 @@ for(const [key,dir] of legacyPaths){fsProfile.mkdirSync(dir,{recursive:true,mode
 // Electron owns the profile lock for the entire process lifetime.
 // Tests set their isolated userData path before loading this module.
 const ownsProfile=app.requestSingleInstanceLock();
-if(!ownsProfile){app.exit(0);}else{app.setName('0xOwl');}
+if(!ownsProfile){app.exit(0);}else{app.setName('Bowl');}
 
 const path=require('node:path');
 const demo=require('./main/onboarding-demo.cjs').createDemoServer();app.on('will-quit',()=>demo.close());
@@ -212,7 +212,7 @@ cmd('data clear',0,0,t=>{t.extensionResult=null;return t.dataset.clear();},{capa
 for(const format of ['json','csv'])cmd('export '+format,0,0,(t,_,signal)=>exportDataset({
  tab:t,format,signal,isActive:id=>!closing&&active===id&&tabs.get(id)===t,
  authorize:executor.jobs.get(t.id)?.validateDatasetExport,
- selectDestination:({rowCount,privateTab})=>dialog.showSaveDialog(dialogWindow(),{title:'Export '+(privateTab?'private ':'')+'dataset ('+rowCount+' rows)',message:'Review extracted data for sensitive content before sharing.',defaultPath:'0xowl-data.'+format,buttonLabel:'Export',filters:[{name:format.toUpperCase(),extensions:[format]}]}),
+ selectDestination:({rowCount,privateTab})=>dialog.showSaveDialog(dialogWindow(),{title:'Export '+(privateTab?'private ':'')+'dataset ('+rowCount+' rows)',message:'Review extracted data for sensitive content before sharing.',defaultPath:'bowl-data.'+format,buttonLabel:'Export',filters:[{name:format.toUpperCase(),extensions:[format]}]}),
  write:safeExport
 }),{capabilities:['data.export'],timeout:120000,sensitive:true});
 cmd('element search',1,1,async(t,[query])=>{const {filterElements}=await import('./shared/element-filter.mjs');return filterElements(t.refs.list(),{query});},{capabilities:['page.read'],sensitive:true});
@@ -229,11 +229,11 @@ cmd('network info',1,1,(t,[id])=>network.check(t).info(id),netOpts);
 cmd('network filter',1,5,(t,args)=>{const filter={};for(const arg of args){const i=arg.indexOf('=');const k=arg.slice(0,i),v=arg.slice(i+1);if(i<1||!['query','method','status','type','sort'].includes(k)||v.length>100||Object.hasOwn(filter,k))throw new CommandError('INVALID_ARGUMENTS','Use query=, method=, status=, type=, sort=');filter[k]=v;}if(filter.sort&&!['newest','duration','size'].includes(filter.sort))throw new CommandError('INVALID_ARGUMENTS','Unsupported sort');return network.check(t).list(filter);},netOpts);
 cmd('network export',0,0,async(t,_,signal)=>{
  const c=network.check(t),payload=c.export(),doc=t.refs.document,origin=security.origin(t);
- const selected=await dialog.showSaveDialog(dialogWindow(),{title:'Export redacted network metadata (review capture first)',defaultPath:'0xowl-network.json',buttonLabel:'Export',filters:[{name:'0xOwl Network JSON',extensions:['json']}]});
+ const selected=await dialog.showSaveDialog(dialogWindow(),{title:'Export redacted network metadata (review capture first)',defaultPath:'bowl-network.json',buttonLabel:'Export',filters:[{name:'Bowl Network JSON',extensions:['json']}]});
  guard(signal);if(selected.canceled||!selected.filePath)throw new CommandError('CANCELLED','Export cancelled');
  const validate=()=>{guard(signal);if(active!==t.id||t.private||t.retiring||closing||t.refs.document!==doc||security.origin(t)!==origin||network.check(t)!==c)throw new CommandError('DENIED','Export scope changed');};
  await safeExport(selected.filePath,payload,validate);return {exported:true,bytes:Buffer.byteLength(payload)};
-},{capabilities:['data.export','network.read'],timeout:120000,sensitive:true,description:'Export reviewed redacted 0xOwl Network JSON through native dialog'});
+},{capabilities:['data.export','network.read'],timeout:120000,sensitive:true,description:'Export reviewed redacted Bowl Network JSON through native dialog'});
 const secOpts={capabilities:['security.read'],description:'Passive bounded security observations; not a vulnerability scan'};
 for(const kind of ['headers','cookies','forms','storage','transport'])cmd('security '+kind,0,0,(t,_,s)=>security.inspect(t,kind,s),secOpts);
 cmd('security overview',0,0,t=>{network.check(t);const origin=security.origin(t);return {origin,capture:t.network.status(),findings:(t.findings||[]).filter(f=>f.origin===origin).length,warning:'Observations only; begin capture before navigation for document headers.'};},secOpts);
@@ -243,7 +243,7 @@ cmd('security scope',0,0,t=>localTest.prepare(t),{capabilities:['security.test']
 cmd('security test',1,1,(t,[token],s)=>localTest.execute(t,token,s,executor),{capabilities:['security.test'],sensitive:true,timeout:15000,description:'Execute approved inert local marker checks, never submit'});
 cmd('security report',1,1,async(t,[format],signal)=>{
  const payload=security.report(t,format,process.versions.chrome||'unknown'),scope=security.origin(t),doc=t.refs.document;
- const selected=await dialog.showSaveDialog(dialogWindow(),{title:'Export reviewed security observations (sanitized, not a certification)',defaultPath:'0xowl-security.'+format,buttonLabel:'Export',filters:[{name:format.toUpperCase(),extensions:[format]}]});
+ const selected=await dialog.showSaveDialog(dialogWindow(),{title:'Export reviewed security observations (sanitized, not a certification)',defaultPath:'bowl-security.'+format,buttonLabel:'Export',filters:[{name:format.toUpperCase(),extensions:[format]}]});
  guard(signal);if(selected.canceled||!selected.filePath)throw new CommandError('CANCELLED','Export cancelled');
  const validate=()=>{guard(signal);if(active!==t.id||t.private||t.retiring||closing||t.refs.document!==doc||security.origin(t)!==scope)throw new CommandError('DENIED','Report scope changed');};
  await safeExport(selected.filePath,payload,validate);return {exported:true,format,bytes:Buffer.byteLength(payload)};
@@ -253,7 +253,7 @@ const executor=new Executor(registry,caps=>caps.every(c=>granted.has(c)));
 const datasetOps=createDatasetOperations(executor);
 const extensionManager=registerExtensions({cmd,store:{list:()=>extensionStore.list(),get:id=>extensionStore.get(id),candidate:(...args)=>extensionStore.candidate(...args),install:x=>extensionStore.install(x),setEnabled:(...args)=>extensionStore.setEnabled(...args),remove:id=>extensionStore.remove(id)},executor,tabs,isActive:id=>!closing&&id===active&&tabs.has(id),getWindow:dialogWindow,dialog,state});
 if(ownsProfile)app.on('second-instance',()=>{if(win&&!win.isDestroyed()&&!closing){if(win.isMinimized())win.restore();win.show();win.focus();}});
-if(ownsProfile)app.whenReady().then(()=>{store=createStore(app.getPath('userData'));sessionStore=createSessionStore(app.getPath('userData'));workflowStore=createWorkflowStore(app.getPath('userData'));scriptStore=createScriptStore(app.getPath('userData'));extensionStore=createExtensionStore(app.getPath('userData'));gateway=createGateway({executor,store:workflowStore,isActive:id=>!closing&&id===active&&tabs.has(id),state});Menu.setApplicationMenu(null);win=new BrowserWindow({title:'0xOwl',width:1200,height:850,icon:path.join(__dirname,'assets','zero-icon.png'),webPreferences:{preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true}});
+if(ownsProfile)app.whenReady().then(()=>{store=createStore(app.getPath('userData'));sessionStore=createSessionStore(app.getPath('userData'));workflowStore=createWorkflowStore(app.getPath('userData'));scriptStore=createScriptStore(app.getPath('userData'));extensionStore=createExtensionStore(app.getPath('userData'));gateway=createGateway({executor,store:workflowStore,isActive:id=>!closing&&id===active&&tabs.has(id),state});Menu.setApplicationMenu(null);win=new BrowserWindow({title:'Bowl',width:1200,height:850,icon:path.join(__dirname,'assets','zero-icon.png'),webPreferences:{preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true}});
 secureSession(win.webContents.session); // Trusted chrome and floating tools do not need website permissions or native downloads.
 installEditing(win.webContents,Menu,()=>win);
 win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',e=>e.preventDefault());win.webContents.on('will-redirect',e=>e.preventDefault());
@@ -288,7 +288,7 @@ win.on('close',e=>{
    await automation.disable();await local.shutdown();await downloads.shutdown();await Promise.all([...privatePurges]);await shutdownTargets({tabs,executor,detach:t=>{if(win.contentView.children.includes(t.view))win.contentView.removeChildView(t.view);},trace:(stage,id)=>console.info('SHUTDOWN_STAGE',stage,id)});
    try{sessionStore.save(store.settings().startupMode==='restore',cleanSession,cleanActive);}catch{console.warn('Session snapshot unavailable');}
    shutdownComplete=true;console.info('SHUTDOWN_STAGE close-window');win.close();
-  }catch(error){console.error('SHUTDOWN_FAILED',error.message);if(/terminal processes|terminal cleanup/i.test(error.message))dialog.showErrorBox('0xOwl: cleanup not confirmed','Some terminal processes could not be confirmed stopped. Inspect surviving processes from an external system terminal or process monitor. The browser will exit with an error.');app.exit(1);}
+  }catch(error){console.error('SHUTDOWN_FAILED',error.message);if(/terminal processes|terminal cleanup/i.test(error.message))dialog.showErrorBox('Bowl: cleanup not confirmed','Some terminal processes could not be confirmed stopped. Inspect surviving processes from an external system terminal or process monitor. The browser will exit with an error.');app.exit(1);}
  });
 });
 win.on('closed',()=>console.info('SHUTDOWN_STAGE window-closed'));});app.on('window-all-closed',()=>app.quit());

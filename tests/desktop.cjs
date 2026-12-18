@@ -99,7 +99,7 @@ await ui('document.querySelector("#toggle-inspector").click()');await until(()=>
 await screenshot('zero-phase75-help');
 await ui(`(()=>{const f=document.querySelector('#command-search');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(f,'data.read');f.dispatchEvent(new Event('input',{bubbles:true}));})()`);await until(()=>ui('document.querySelectorAll(".help-group article").length>0&&Array.from(document.querySelectorAll(".help-group article")).every(e=>e.textContent.includes("data.read"))'));
 const registrySpecs=await ui('window.zero.getCommands()');for(const name of ['page info','page scan','element list','extract table','data list','data preview','extension list'])assert(registrySpecs.some(c=>c.name===name&&c.min===0),name);
-await ui('Array.from(document.querySelectorAll(".help-workspace button")).find(b=>b.textContent==="Open local demo").click()');await until(async()=> (await run('page title')).data==='0xOwl onboarding demo');
+await ui('Array.from(document.querySelectorAll(".help-workspace button")).find(b=>b.textContent==="Open local demo").click()');await until(async()=> (await run('page title')).data==='Bowl onboarding demo');
 assert((await ok('extract table')).length>0);assert.equal((await ok('network status')).mode,'stopped');
 console.log('PHASE7_ONBOARDING_REGRESSION first run, persisted dismissal, reopened help, registry examples and local demo verified');
 await ok('open '+url);assert.equal(await ok('page title'),'Zero local demo');const page=await until(()=>webContents.getAllWebContents().find(c=>c.getURL().startsWith(url)));assert.equal(await page.executeJavaScript('typeof require'),'undefined');assert.equal(await page.executeJavaScript('typeof window.zero'),'undefined');const prefs=page.getLastWebPreferences();assert.equal(prefs.sandbox,true);assert.equal(prefs.nodeIntegration,false);assert.equal(prefs.contextIsolation,true);assert.equal(prefs.webSecurity,true);
@@ -465,7 +465,7 @@ const scriptDraft={version:1,name:'Desktop script draft',origin:url,source:'proc
 const scriptFile=path.join(profile,'script-draft.json');fs.writeFileSync(scriptFile,JSON.stringify(scriptDraft));
 const importScript=ui('window.zero.scriptLibrary({action:"import"})');
 let savedScript;
-try{await workflowDialog(/Import 0xOwl Script draft JSON/i,scriptFile,false);savedScript=await importScript;}catch(e){nativeKey('Escape');await importScript.catch(()=>{});throw e;}
+try{await workflowDialog(/Import Bowl Script draft JSON/i,scriptFile,false);savedScript=await importScript;}catch(e){nativeKey('Escape');await importScript.catch(()=>{});throw e;}
 assert(savedScript?.id);assert.deepEqual(savedScript.script,scriptDraft);
 assert((await ok('script list')).some(x=>x.id===savedScript.id));assert.equal((await ok('script validate '+savedScript.id)).valid,true);
 assert.equal((await run('script run '+savedScript.id)).code,'UNAVAILABLE');
@@ -505,8 +505,8 @@ const reportFile=path.join(profile,'security-report.html');const reportExport=ru
 try{await workflowDialog(/Export reviewed security observations/i,reportFile,true);await until(()=>fs.existsSync(reportFile));assert((await reportExport).ok);}catch(e){nativeKey('Escape');await reportExport.catch(()=>{});throw e;}
 const markdownFile=path.join(profile,'security-report.md'),markdownExport=run('security report md');
 try{await workflowDialog(/Export reviewed security observations/i,markdownFile,true);await until(()=>fs.existsSync(markdownFile));assert((await markdownExport).ok);}catch(e){nativeKey('Escape');await markdownExport.catch(()=>{});throw e;}
-const markdown=fs.readFileSync(markdownFile,'utf8');assert(markdown.startsWith('# 0xOwl Security observations\n'));assert(markdown.includes('Evidence&#58;'));assert(markdown.includes('x&#45;content&#45;type&#45;options&#58; nosniff'));assert(!markdown.includes('const json='));assert(!markdown.includes('fixture-secret-592'));
-assert(fs.readFileSync(reportFile,'utf8').includes('0xOwl Security observations'));assert(!fs.readFileSync(reportFile,'utf8').includes('fixture-secret-592'));
+const markdown=fs.readFileSync(markdownFile,'utf8');assert(markdown.startsWith('# Bowl Security observations\n'));assert(markdown.includes('Evidence&#58;'));assert(markdown.includes('x&#45;content&#45;type&#45;options&#58; nosniff'));assert(!markdown.includes('const json='));assert(!markdown.includes('fixture-secret-592'));
+assert(fs.readFileSync(reportFile,'utf8').includes('Bowl Security observations'));assert(!fs.readFileSync(reportFile,'utf8').includes('fixture-secret-592'));
 // Phase 6: all six bundled declarative packages use real browser handlers.
 const initialExtensions=await ok('extension list');assert.equal(initialExtensions.catalog.length,6);assert.equal(initialExtensions.installed.length,0);
 assert.equal((await run('extension prepare zero.table-exporter')).code,'UNAVAILABLE');
@@ -548,18 +548,18 @@ const extensionFile=path.join(profile,'local-extension.json');fs.writeFileSync(e
 async function chooseExtension(command,title){const pending=run(command);try{await workflowDialog(title,extensionFile,false);const result=await pending;assert.equal(result.ok,true,JSON.stringify(result));return result.data;}catch(e){nativeKey('Escape');await pending.catch(()=>{});throw e;}}
 const beforeLocal=(await ok('extension list')).installed.length;
 const cancelInstall=run('extension install');
-await until(()=>/Install 0xOwl extension JSON/i.test(execFileSync('xdotool',['getactivewindow','getwindowname'],{timeout:1000}).toString()));nativeKey('Escape');assert.equal((await cancelInstall).data.cancelled,true);assert.equal((await ok('extension list')).installed.length,beforeLocal);
+await until(()=>/Install Bowl extension JSON/i.test(execFileSync('xdotool',['getactivewindow','getwindowname'],{timeout:1000}).toString()));nativeKey('Escape');assert.equal((await cancelInstall).data.cancelled,true);assert.equal((await ok('extension list')).installed.length,beforeLocal);
 fs.writeFileSync(extensionFile,'{"bad":');
-const badInstall=run('extension install');try{await workflowDialog(/Install 0xOwl extension JSON/i,extensionFile,false);assert.equal((await badInstall).code,'INVALID_EXTENSION');}catch(e){nativeKey('Escape');await badInstall.catch(()=>{});throw e;}
+const badInstall=run('extension install');try{await workflowDialog(/Install Bowl extension JSON/i,extensionFile,false);assert.equal((await badInstall).code,'INVALID_EXTENSION');}catch(e){nativeKey('Escape');await badInstall.catch(()=>{});throw e;}
 assert.equal((await ok('extension list')).installed.length,beforeLocal);fs.writeFileSync(extensionFile,JSON.stringify(localPackage));
-const installReview=await chooseExtension('extension install',/Install 0xOwl extension JSON/i);assert.deepEqual(installReview.manifest,localPackage);assert(!(await ok('extension list')).installed.some(x=>x.manifest.id===localPackage.id));await ok(installReview.command);await ok('extension enable '+localPackage.id);
+const installReview=await chooseExtension('extension install',/Install Bowl extension JSON/i);assert.deepEqual(installReview.manifest,localPackage);assert(!(await ok('extension list')).installed.some(x=>x.manifest.id===localPackage.id));await ok(installReview.command);await ok('extension enable '+localPackage.id);
 const cancelReview=await ok('extension prepare '+localPackage.id),cancelRun=run(cancelReview.command);
 await until(async()=>{const s=await ok('extension status');return s.status==='running'&&s.operations>=1;});
 assert.equal((await ok('extension stop')).requested,true);assert.equal((await cancelRun).code,'CANCELLED');assert.equal((await ok('extension status')).status,'cancelled');
 const oldApproval=await ok('extension prepare '+localPackage.id);
 const nextPackage={...localPackage,version:'1.1.0',permissions:['page.read','security.read'],entry:{type:'declarative',steps:[{action:'pageInfo'},{action:'forms'}]}};
 fs.writeFileSync(extensionFile,JSON.stringify(nextPackage));
-const updateReview=await chooseExtension('extension update',/Update 0xOwl extension JSON/i);assert.deepEqual(updateReview.added,['security.read']);assert.equal((await ok('extension info '+localPackage.id)).manifest.version,'1.0.0');await ok(updateReview.command);assert.equal((await ok('extension info '+localPackage.id)).enabled,false);assert.equal((await run(oldApproval.command)).code,'DENIED');await ok('extension enable '+localPackage.id);assert.equal((await runExtension(localPackage.id)).status.completedSteps,2);
+const updateReview=await chooseExtension('extension update',/Update Bowl extension JSON/i);assert.deepEqual(updateReview.added,['security.read']);assert.equal((await ok('extension info '+localPackage.id)).manifest.version,'1.0.0');await ok(updateReview.command);assert.equal((await ok('extension info '+localPackage.id)).enabled,false);assert.equal((await run(oldApproval.command)).code,'DENIED');await ok('extension enable '+localPackage.id);assert.equal((await runExtension(localPackage.id)).status.completedSteps,2);
 assert.equal((await run('extension confirm wrong')).code,'DENIED');
 const freshStore=require('../src/main/extensions/store.cjs').createExtensionStore(profile);assert.equal(freshStore.get(localPackage.id).manifest.version,'1.1.0');
 await ok('extension remove '+localPackage.id);assert.equal((await run('extension info '+localPackage.id)).code,'UNAVAILABLE');
@@ -596,7 +596,7 @@ await until(()=>ui('document.querySelector("[title=Browser]").getAttribute("aria
 await screenshot('zero-phase7-context-ui');console.log('PHASE7_UI_CONTEXT_REGRESSION stale tab and document dispatch denied; stale result disabled; rapid workspace switch verified');
 // About information and native compact-window controls are measured from the actual renderer.
 const about=(await ui('window.zero.getState()')).about;assert.equal(about.version,require('../package.json').version);assert.equal(about.electron,process.versions.electron);assert.equal(about.chromium,process.versions.chrome);
-await ui('document.querySelector("[title=Help]").click()');await until(()=>ui('document.querySelector(".help-workspace")?.textContent.includes("About 0xOwl")'));
+await ui('document.querySelector("[title=Help]").click()');await until(()=>ui('document.querySelector(".help-workspace")?.textContent.includes("About Bowl")'));
 for(const [width,height] of [[1024,768],[1280,720],[1366,768],[1920,1080]]){
  w.setContentSize(width,height);await delay(180);
  const layout=await ui('(()=>({width:innerWidth,height:innerHeight,sidebar:!!document.querySelector(".activity"),terminal:document.querySelector("#terminal").getBoundingClientRect().height,workspace:document.querySelector("#viewport").getBoundingClientRect().height,controls:[...document.querySelectorAll(".activity button")].every(b=>b.textContent.trim()||b.title)}))()');

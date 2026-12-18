@@ -1,4 +1,4 @@
-# 0xOwl local automation protocol v1 (experimental)
+# Bowl local automation protocol v1 (experimental)
 
 Authoritative runtime definitions: [schemas.cjs](../src/core/protocol/schemas.cjs) and [contracts.cjs](../src/core/protocol/contracts.cjs). Export the machine-readable request, result, error, event and capability schemas with `node scripts/protocol-schema.cjs`; export exact revision/digest with `node scripts/protocol-schema.cjs --manifest`. See [method matrix](method-matrix.md), [event registry](event-registry.md), [synthetic examples](conformance-examples.json) and [SDK handoff](../docs/sdk-handoff-phase14.md). Zod runtime refinements (including unique capabilities, required result property and authorization) remain authoritative. This is an independent protocol, not JSON-RPC, WebDriver, CDP, Playwright or Selenium compatibility. Electron 45.8.0 / embedded Node 24.24.0 / Zod 4.6.7 are the pinned implementation baseline.
 

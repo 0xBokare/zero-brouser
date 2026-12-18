@@ -12,10 +12,10 @@ function createPrinting({eligible,dialog,window}){
   const valid=()=>eligible(tab)&&tab.contents===contents&&tab.refs.document===document&&contents.getURL()===url;
   pending=true;
   try{
-   const choice=await dialog.showMessageBox(window(),{type:'question',title:'Print current page',message:'Print the current document from '+origin+'?',detail:'Continue to the system print dialog, or explicitly save a PDF copy. '+(tab.private?'Private browsing does not hide saved files, printed documents or printer history. ':'')+'A submitted operating-system job cannot be recalled by 0xOwl.',buttons:['Cancel','Continue to print','Save page as PDF'],defaultId:0,cancelId:0});
+   const choice=await dialog.showMessageBox(window(),{type:'question',title:'Print current page',message:'Print the current document from '+origin+'?',detail:'Continue to the system print dialog, or explicitly save a PDF copy. '+(tab.private?'Private browsing does not hide saved files, printed documents or printer history. ':'')+'A submitted operating-system job cannot be recalled by Bowl.',buttons:['Cancel','Continue to print','Save page as PDF'],defaultId:0,cancelId:0});
    if(!valid()||![1,2].includes(choice.response))return false;
    if(choice.response===2){
-    const selected=await dialog.showSaveDialog(window(),{title:'Save page as PDF',defaultPath:'0xOwl-page.pdf',buttonLabel:'Save PDF',filters:[{name:'PDF document',extensions:['pdf']}],properties:['createDirectory','showOverwriteConfirmation']});
+    const selected=await dialog.showSaveDialog(window(),{title:'Save page as PDF',defaultPath:'Bowl-page.pdf',buttonLabel:'Save PDF',filters:[{name:'PDF document',extensions:['pdf']}],properties:['createDirectory','showOverwriteConfirmation']});
     if(selected.canceled||!selected.filePath||!valid())return false;
     if(path.extname(selected.filePath).toLowerCase()!=='.pdf')throw Error('Choose a new PDF file');
     const target=stage(selected.filePath);

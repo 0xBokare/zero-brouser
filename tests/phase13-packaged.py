@@ -108,7 +108,7 @@ def pair():
     return copy_from("Copy one-use code", lambda value: re.fullmatch(r"[a-f0-9]{64}", value) is not None, "private pairing code")
 
 def allow_dialog(name=""):
-    args = ["node", str(ROOT / "tests/native-browser-dialog.cjs"), "0xOwl external automation", "allow", "", LABEL + "-" + name if name else ""]
+    args = ["node", str(ROOT / "tests/native-browser-dialog.cjs"), "Bowl external automation", "allow", "", LABEL + "-" + name if name else ""]
     p = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
     return p
 
@@ -158,7 +158,7 @@ def connect_readonly(endpoint):
         del code
         approve()
         pending.result(timeout=20)
-    assert client.request("page.title")["title"] == "0xOwl protocol fixture"
+    assert client.request("page.title")["title"] == "Bowl protocol fixture"
     return client
 
 def main():
@@ -185,7 +185,7 @@ def main():
             def find_window():
                 for line in subprocess.check_output(["wmctrl", "-lp"], timeout=3).decode().splitlines():
                     fields = line.split(None, 4)
-                    if len(fields) >= 5 and fields[2] == str(app.pid) and "0xOwl" in fields[4]:
+                    if len(fields) >= 5 and fields[2] == str(app.pid) and "Bowl" in fields[4]:
                         return fields[0]
                 return None
             window = until(find_window, "packaged main window")
@@ -250,4 +250,7 @@ def main():
         shutil.rmtree(profile, ignore_errors=True)
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[3:] == ["--wait-for-tab"]:
+        until(lambda: button("New tab (Ctrl+T)") and any((item.name or "").startswith("Close tab ") for item in walk()), "first rendered tab")
+    else:
+        main()

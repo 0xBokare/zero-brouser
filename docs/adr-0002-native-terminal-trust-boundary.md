@@ -6,7 +6,7 @@ Baseline: Phase 11 990e7383cccae37645471ae681fc5b8b6c10d6dd, push/PR CI and docu
 
 ## Design
 
-The trusted main process owns native sessions; the current primary terminal renderer is only a view. The existing 0xO > console and browser gateway remain separate. Linux PTY ownership, process cleanup, bounded output and explicit user actions never cross into guest content. No network server, SDK credential, CDP or eval route is added. Local programs have the user's ordinary OS authority.
+The trusted main process owns native sessions; the current primary terminal renderer is only a view. The existing bowl > console and browser gateway remain separate. Linux PTY ownership, process cleanup, bounded output and explicit user actions never cross into guest content. No network server, SDK credential, CDP or eval route is added. Local programs have the user's ordinary OS authority.
 
 Node-pty is the primary evaluated native addon (MIT, Linux support; Linux builds need actual Electron compatibility testing and native packaging). Electron 45.8.0 embeds Node 24.24.0; a host Node ABI build cannot be presumed compatible. The local execution environment cannot resolve GitHub/npm DNS. Rather than introduce unverified binaries or hand-edit a native dependency lock, the initial Linux implementation uses the system CPython 3 standard library's Unix PTY primitives (forkpty, ioctl TIOCSWINSZ, process groups). It is a genuine controlling terminal, not a command parser. The small application-owned helper must be unpacked from ASAR and executed by the fixed system interpreter, not downloaded. Python 3 is a documented Linux runtime prerequisite for this backend. Node-pty remains a possible later backend, not an installed dependency.
 

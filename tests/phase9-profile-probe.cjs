@@ -2,7 +2,7 @@
 // Native upgrade probe. Test-only synthetic data; never run against a personal profile.
 const {app,BrowserWindow,webContents}=require('electron');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const [root,profile,mode,url,record]=process.argv.slice(2);
+const [root,profile,mode,url,record,bowlUpgrade]=process.argv.slice(2);
 assert(path.isAbsolute(root)&&path.isAbsolute(profile)&&path.isAbsolute(record));
 assert(['seed','verify'].includes(mode));assert(new URL(url).hostname==='127.0.0.1');
 assert(path.basename(profile).startsWith('phase9-test-'),'Disposable profile required');
@@ -34,7 +34,7 @@ app.whenReady().then(async()=>{
   fs.writeFileSync(record,JSON.stringify({workflowId:flow.id,scriptId:draft.id,appName:app.getName()}),{mode:0o600});
  }else{
   const expected=JSON.parse(fs.readFileSync(record,'utf8'));
-  assert.equal(app.getName(),path.basename(root)==='phase8-baseline'?expected.appName:path.basename(root)==='phase9-withdrawn'?'0xBrowser':'0xOwl','Unexpected runtime identity');
+  assert.equal(app.getName(),path.basename(root)==='phase8-baseline'?expected.appName:path.basename(root)==='phase9-withdrawn'?'0xBrowser':['phase9-approved','phase13-baseline'].includes(path.basename(root))?'0xOwl':'Bowl','Unexpected runtime identity');
   assert.equal(settings.theme,'light');assert.equal(settings.terminalFontSize,15);assert.equal(settings.onboardingDismissed,true);
   const lib=await call('getLibrary');assert(lib.bookmarks.some(x=>x.url===url+'/'));assert(lib.history.some(x=>x.url===url+'/'));
   const flows=await call('workflowLibrary',{action:'list'});assert.equal(flows.length,1);assert.equal(flows[0].id,expected.workflowId);assert.deepEqual(flows[0].workflow,workflow);
@@ -44,6 +44,15 @@ app.whenReady().then(async()=>{
   await until(()=>BrowserWindow.getAllWindows().some(x=>x!==w&&x.isVisible()));
   const cookies=await page.session.cookies.get({url,name:'phase9_fixture'});assert.equal(cookies.length,1);assert.equal(cookies[0].value,'synthetic');
   assert.equal(await page.executeJavaScript('localStorage.getItem("phase9_fixture")'),'synthetic');
+ }
+ if(bowlUpgrade==='bowl-upgrade'){
+  const p=await call('project',{action:'state'});assert.equal(p.root,null);assert.deepEqual(p.recents,[path.join(path.dirname(profile),'project')]);assert.equal(p.dirty,false);
+  const owner=await until(()=>BrowserWindow.getAllWindows().find(x=>x!==w&&x.isVisible()));
+  const state=await owner.webContents.executeJavaScript('window.zero.localTerminal({action:"state"})');
+  assert.equal(state.preferredProfile,'bash');assert.equal(state.profile,'console');assert.equal(state.sessions.length,0);
+  const a=await call('automationServer',{action:'status'});assert.equal(a.enabled,false);assert.equal(a.socketPath,null);assert.equal(a.clients.length,0);
+  assert.equal(fs.readFileSync(path.join(path.dirname(profile),'project','README.md'),'utf8'),'synthetic retained project\n');
+  console.log('BOWL_PROFILE_PREFS_PROJECT_AND_NO_AUTO_AUTH_VERIFIED '+mode);
  }
  const closed=new Promise(r=>w.once('closed',r));w.close();await closed;clearTimeout(watchdog);
  console.log('PHASE9_PROFILE_'+mode.toUpperCase()+'_VERIFIED');app.quit();

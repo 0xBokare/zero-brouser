@@ -80,7 +80,7 @@ printf "Baseline profile paths: %s\n" "${before[@]}"
 test "${#before[@]}" -eq 1
 launch_default "$withdrawn" "0xBrowser"
 launch_default "$approved" "0xOwl"
-launch_default "$root" "0xOwl"
+launch_default "$root" "Bowl"
 mapfile -t after < <(find "$XDG_CONFIG_HOME" -type f -name zero-layout.json)
 printf "Final profile paths: %s\n" "${after[@]}"
 test "${#after[@]}" -eq 1

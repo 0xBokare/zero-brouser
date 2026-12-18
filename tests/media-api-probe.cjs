@@ -6,7 +6,7 @@ const profile=fs.mkdtempSync(path.join(os.tmpdir(),'owl-device-probe-'));
 app.setPath('userData',profile);
 app.commandLine.appendSwitch('use-fake-device-for-media-stream');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const fixture='<!doctype html><title>0xOwl isolated device API probe</title><h1>Synthetic fixture</h1><video muted autoplay playsinline></video>';
+const fixture='<!doctype html><title>Bowl isolated device API probe</title><h1>Synthetic fixture</h1><video muted autoplay playsinline></video>';
 let server;
 async function main(){
  server=http.createServer((_req,res)=>{res.writeHead(200,{'Content-Type':'text/html','Cache-Control':'no-store'});res.end(fixture);});

@@ -1,6 +1,6 @@
 # Security policy
 
-0xOwl 0.0.1 is an experimental internal Linux x64 candidate, not a supported public release. No independent security certification or bug bounty is claimed. Security fixes are developed on the reviewed candidate branch; older historical builds are not maintained security releases.
+Bowl 0.0.1 is an experimental internal Linux x64 candidate, not a supported public release. No independent security certification or bug bounty is claimed. Security fixes are developed on the reviewed candidate branch; older historical builds are not maintained security releases.
 
 ## Reporting
 

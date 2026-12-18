@@ -55,7 +55,7 @@ function createAdapter({tabs,current,isActive,isClosing,executor,dialog,window,s
    const command=typeof spec.command==='function'?spec.command(p):spec.command;
    if(spec.kind==='navigation'){
     if(method==='page.navigate'){let u;try{u=new URL(p.url);safeURL(p.url);}catch{throw error('INVALID_REQUEST');}if(u.origin!==scope.origin||u.username||u.password)throw error('ORIGIN_CHANGED');}
-    const choice=await dialog.showMessageBox(window(),{signal,type:'warning',title:'0xOwl automation navigation',message:'Allow external application navigation?',detail:'Unverified client: '+label+'\nTab '+scope.tabId+' · '+scope.origin+'\n'+(p.url||'Reload current document')+'\nDocument authorization ends when navigation begins.',buttons:['Deny','Allow once'],defaultId:0,cancelId:0});
+    const choice=await dialog.showMessageBox(window(),{signal,type:'warning',title:'Bowl automation navigation',message:'Allow external application navigation?',detail:'Unverified client: '+label+'\nTab '+scope.tabId+' · '+scope.origin+'\n'+(p.url||'Reload current document')+'\nDocument authorization ends when navigation begins.',buttons:['Deny','Allow once'],defaultId:0,cancelId:0});
     check();if(choice.response!==1)throw error('USER_DENIED');
     job.name=command;scope.navigationDispatched=true;t.protocolNavigationOrigin=scope.origin;
     if(method==='page.reload'){

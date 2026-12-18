@@ -1,0 +1,3 @@
+# Future repository rename (not executed)
+
+Only after maintainer manually renames both repositories, confirm exact final names, preserve open draft PRs/branches, update local git remotes, then update both README link targets, issue/security links, package project metadata, portfolio links, CI checkout repositories and pinned protocol synchronization config. Check redirects, exact revision pins and open PR base/head references. Regenerate manifests and package artifacts if metadata changes, then run full push/PR and integration CI. Do not publish, merge, sign or change versions without explicit authorization. Until then, use the real existing URLs.

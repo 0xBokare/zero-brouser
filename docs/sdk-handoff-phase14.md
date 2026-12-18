@@ -26,3 +26,7 @@ Read [wire specification](../protocol/specification.md), [method matrix](../prot
 6. Document limitations and public API choices; prepare install/build/test docs and license/security files in SDK repository only when separately authorized. Keep SDK publication and browser release separate.
 
 Suggested repository layout: packages/python, packages/javascript, protocol/generated, tests, examples, docs, README, LICENSE, SECURITY, CONTRIBUTING. No package availability claim. Physical Kali 8GB, independent security/accessibility, legal/naming/license/provenance, repository integration and release authorization remain external gates. Exact qualified checkpoint evidence belongs in browser acceptance and PR #18.
+
+## Phase 14.1 follow-up
+
+This is the historical Phase 14 handoff. Bowl SDK now exists in the separate repository; the rebrand keeps the v1 wire contract unchanged and pins the exact rebranded revision after regeneration.

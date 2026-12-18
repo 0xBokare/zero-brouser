@@ -1,6 +1,6 @@
 # Third-party notices — inventory preparation
 
-0xOwl project code: MIT, see LICENSE. This is a preliminary index, not a complete legal notice bundle. Preserve all upstream license texts and notices; the project license does not relicense dependencies.
+Bowl project code: MIT, see LICENSE. This is a preliminary index, not a complete legal notice bundle. Preserve all upstream license texts and notices; the project license does not relicense dependencies.
 
 - Electron 45.7.0: [upstream license](https://github.com/electron/electron/blob/main/LICENSE), MIT; distributed archive includes upstream notices that must remain intact.
 - Chromium: [upstream license](https://chromium.googlesource.com/chromium/src/+/main/LICENSE), multiple additional third-party licenses. Preserve the actual packaged Chromium notices; inspect exact version.

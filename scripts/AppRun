@@ -1,5 +1,5 @@
 #!/bin/sh
-# 0xOwl: never bypass Chromium sandbox initialization.
+# Bowl: never bypass Chromium sandbox initialization.
 set -eu
 APPDIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 export APPDIR

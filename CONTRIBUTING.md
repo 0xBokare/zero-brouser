@@ -1,4 +1,4 @@
-# Contributing to 0xOwl
+# Contributing to Bowl
 
 Contributions should be small, source-grounded and compatible with the first-alpha feature freeze. Read [development setup](docs/developer-guide/development-setup.md), [architecture](docs/developer-guide/architecture.md), [source map](docs/developer-guide/source-code-map.md) and [security policy](SECURITY.md).
 

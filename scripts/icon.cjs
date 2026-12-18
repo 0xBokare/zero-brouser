@@ -1,7 +1,7 @@
 'use strict';
-// Deterministic supersampled renderer for the approved shared owl geometry.
+// Deterministic supersampled renderer for the shared Bowl geometry.
 const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
-const {layers,polygons,vectors}=require('./owl-art.cjs');
+const {layers,polygons,vectors}=require('./bowl-art.cjs');
 function crc32(bytes){let c=0xffffffff;for(const b of bytes){c^=b;for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;}
 function chunk(name,data){const type=Buffer.from(name),body=Buffer.concat([type,data]),out=Buffer.alloc(data.length+12);out.writeUInt32BE(data.length,0);body.copy(out,4);out.writeUInt32BE(crc32(body),out.length-4);return out;}
 // Even-odd scanline fill at 4x resolution, then premultiplied-alpha downsample.
@@ -30,6 +30,6 @@ function raster(n){
   if(alpha){raw[o]=Math.round(red/alpha);raw[o+1]=Math.round(green/alpha);raw[o+2]=Math.round(blue/alpha);raw[o+3]=Math.round(alpha/(scale*scale));}
  }
 const header=Buffer.alloc(13);header.writeUInt32BE(n,0);header.writeUInt32BE(n,4);header[8]=8;header[9]=6;return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',zlib.deflateSync(raw,{level:9})),chunk('IEND',Buffer.alloc(0))]);}
-function generate(){const dir=path.resolve(__dirname,'../src/assets');fs.mkdirSync(dir,{recursive:true});for(const size of [16,32,48,64,128,256,512]){const png=raster(size);fs.writeFileSync(path.join(dir,'0xowl-'+size+'.png'),png);if(size===512)fs.writeFileSync(path.join(dir,'zero-icon.png'),png);}}
+function generate(){const dir=path.resolve(__dirname,'../src/assets');fs.mkdirSync(dir,{recursive:true});for(const size of [16,20,24,32,48,64,128,256,512]){const png=raster(size);fs.writeFileSync(path.join(dir,'bowl-'+size+'.png'),png);if(size===512)fs.writeFileSync(path.join(dir,'zero-icon.png'),png);}}
 if(require.main===module){if(process.argv.includes('--vectors')){for(const [file,svg] of Object.entries(vectors()))fs.writeFileSync(path.resolve(__dirname,'..',file),svg);}else generate();}
 module.exports={raster};

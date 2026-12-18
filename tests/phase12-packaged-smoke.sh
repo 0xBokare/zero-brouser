@@ -23,7 +23,7 @@ pid=$!
 window=""
 for i in $(seq 1 150); do
   kill -0 "$pid"
-  window=$(wmctrl -lp | awk -v pid="$pid" '$3 == pid && /0xOwl/ {print $1; exit}')
+  window=$(wmctrl -lp | awk -v pid="$pid" '$3 == pid && /Bowl/ {print $1; exit}')
   [ -z "$window" ] || break
   sleep .1
 done

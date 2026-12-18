@@ -1,6 +1,6 @@
 # Current threat model
 
-Scope: internal 0xOwl 0.0.1 at the verified Phase 10.3 base. This is an internal engineering model, not independent assurance. See [trust boundaries](trust-boundaries.md) and [historical threat model](../threat-model.md).
+Scope: internal Bowl 0.0.1 at the verified Phase 10.3 base. This is an internal engineering model, not independent assurance. See [trust boundaries](trust-boundaries.md) and [historical threat model](../threat-model.md).
 
 | Asset / actor | Entry point and risk | Current control | Residual risk |
 |---|---|---|---|

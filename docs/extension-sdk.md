@@ -1,4 +1,4 @@
-# 0xOwl SDK v1
+# Bowl SDK v1
 
 Extensions are JSON data, not executable code. The SDK is a fixed operation vocabulary compiled into the existing workflow interpreter and registry. Each invocation goes through the shared Executor with an explicit capability allowlist, cancellation signal, active tab/document/origin checks and existing CDP/DOM/data/security handlers.
 

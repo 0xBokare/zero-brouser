@@ -1,4 +1,4 @@
-# 0xOwl documentation
+# Bowl documentation
 
 **Browse. Script. Automate. Investigate.** Documentation for internal version 0.0.1, Linux x64. Start with the current guides; revision-bound engineering records remain at their original paths. The project is experimental, not a public release.
 

@@ -1,6 +1,6 @@
 # Native system terminal
 
-0xOwl has two distinct terminal modes. The 0xOwl Console retains the `0xO >` prompt and reviewed browser commands. System Terminal is a real Linux controlling PTY, owned by the main process and driven by an xterm.js view. It is not a browser automation interface.
+Bowl has two distinct terminal modes. The Bowl Console retains the `bowl >` prompt and reviewed browser commands. System Terminal is a real Linux controlling PTY, owned by the main process and driven by an xterm.js view. It is not a browser automation interface.
 
 ## Requirements and first use
 
@@ -20,7 +20,7 @@ The Linux PTY helper uses CPython forkpty and TIOCSWINSZ rather than a node-pty 
 
 Run the verified Linux AppImage as an ordinary non-root desktop user. Use the terminal control, select System Terminal, select Default shell (or an installed Bash, Zsh, Fish, Python or Node profile), then New session. Explicitly selected terminal mode and preferred profile are remembered in the application profile; reopening does not execute a command or start a shell automatically. The first home terminal requires native consent, and a project terminal requires workspace trust. The real host shell owns its prompt, startup files, aliases, functions and history. Shells run interactively without an added login flag; login-only startup files may differ from a login terminal. No shell configuration is edited.
 
-In the System Terminal (not the 0xOwl Console), manually try:
+In the System Terminal (not the Bowl Console), manually try:
 
 ```bash
 pwd

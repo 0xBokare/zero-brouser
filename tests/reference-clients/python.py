@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Internal 0xOwl protocol fixture, not a released SDK."""
+"""Internal Bowl protocol fixture, not a released SDK."""
 import argparse
 import getpass
 import json
@@ -119,7 +119,7 @@ class Client:
         self.close()
 
 def main():
-    parser = argparse.ArgumentParser(description="Internal 0xOwl qualification fixture")
+    parser = argparse.ArgumentParser(description="Internal Bowl qualification fixture")
     parser.add_argument("socket")
     parser.add_argument("instance")
     parser.add_argument("--fixture", action="store_true")

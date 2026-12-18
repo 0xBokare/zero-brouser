@@ -5,20 +5,20 @@ Launch a verified build with a disposable profile. The browser initially opens a
 ## Practice on the built-in local demo
 
 ```text
-0xO > demo open
-0xO > help
-0xO > page info
-0xO > page scan 100
-0xO > element list 0 10
+bowl > demo open
+bowl > help
+bowl > page info
+bowl > page scan 100
+bowl > element list 0 10
 ```
 
 The demo is a fixed synthetic loopback page, explicitly opened by the user. It has no external resources or submission endpoint. Use the actual returned reference with `element info` to inspect metadata; never reuse old references after navigation/rescan. Review labels and target ambiguity before interacting. The prompt is not typed.
 
 ```text
-0xO > extract table
-0xO > data list
-0xO > dataset view 0 20
-0xO > export csv
+bowl > extract table
+bowl > data list
+bowl > dataset view 0 20
+bowl > export csv
 ```
 
 Review the preview before choosing a destination in the native dialog. Cancel safely if unsure. Close terminal with its header or Ctrl+backtick. To browse a harmless public information site, enter `open https://example.com` in the terminal or use the address bar. Do not use real credentials in fixtures.

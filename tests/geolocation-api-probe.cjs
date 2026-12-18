@@ -1,5 +1,5 @@
 'use strict';
-// Test-only deterministic geolocation. Never enables an actual provider in 0xOwl.
+// Test-only deterministic geolocation. Never enables an actual provider in Bowl.
 const {app,BrowserWindow,session}=require('electron'),assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'owl-geo-probe-'));app.setPath('userData',profile);delete process.env.GOOGLE_API_KEY;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));let server;

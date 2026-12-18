@@ -1,5 +1,7 @@
 # Stacked integration plan — authorization required
 
+> Historical pre-Bowl record. See the [current migration](bowl-identity-migration.md) for naming and repository status.
+
 Snapshot inspected December 16, 2026. All PRs 4–10 open, draft, unmerged and reported mergeable. No submitted reviews or review threads on PRs 4–9 at inspection; this is not approval. Main base d3eb3e1f800af2bd4ff5fd19fbb6e911657cda9e.
 
 | PR | Head | Base branch | Historical green push / PR |

@@ -4,7 +4,7 @@ Source: [main registration](../../src/main.cjs), [extension registration](../../
 
 ## Conventions and scope
 
-The displayed prompt is `0xO >`; type only what follows it. Quote arguments with spaces. Angle brackets denote required values; brackets optional values; never type these placeholders literally. Obtain actual IDs/references from the preceding list/scan, not invented identifiers. Commands are not shell commands. No unrestricted JavaScript, CDP or OS shell. Registry matches up to three command words, input bounded at 4096 characters. Results carry operation ID, tab ID, document ID, scan generation, command, duration, ok flag and data or error. Unknown commands, invalid arguments, stale targets, capability refusal, busy/timeout/cancellation and browser errors are distinct. A cancellation request cannot reverse dispatched effects.
+The displayed prompt is `bowl >`; type only what follows it. Quote arguments with spaces. Angle brackets denote required values; brackets optional values; never type these placeholders literally. Obtain actual IDs/references from the preceding list/scan, not invented identifiers. Commands are not shell commands. No unrestricted JavaScript, CDP or OS shell. Registry matches up to three command words, input bounded at 4096 characters. Results carry operation ID, tab ID, document ID, scan generation, command, duration, ok flag and data or error. Unknown commands, invalid arguments, stale targets, capability refusal, busy/timeout/cancellation and browser errors are distinct. A cancellation request cannot reverse dispatched effects.
 
 Read-only discovery operates in the active document/selected supported same-origin frame; references expire on navigation or invalidation. Target interaction (including hover/focus/scroll) is reviewed through the native authorization gateway; no blanket loopback trust. Wait conditions default to 10000 ms, bounded 100–30000 ms. Press supports Enter, Tab, Escape, arrow keys, Home, End, Backspace, Delete, Space. Editable and sensitive controls are restricted. Extraction can still contain confidential visible text; review it. Native exports require explicit destination, ownership and scope checks. Workflows and extensions have separate one-use approvals; library/network/security/extension paths can reject private or hidden contexts. Script draft validation does not execute code. Security test is fixed local lab only. See [security boundaries](../security/trust-boundaries.md).
 
@@ -187,13 +187,13 @@ Read-only discovery operates in the active document/selected supported same-orig
 ## Example: local fixture
 
 ```text
-0xO > demo open
-0xO > help "page scan"
-0xO > page scan 100
-0xO > element list 0 10
-0xO > extract table
-0xO > dataset view 0 20
-0xO > export csv
+bowl > demo open
+bowl > help "page scan"
+bowl > page scan 100
+bowl > element list 0 10
+bowl > extract table
+bowl > dataset view 0 20
+bowl > export csv
 ```
 
 Use a returned target with `element info`, or inspect it in the UI. Review any native approval/export; cancellation is valid. Close the terminal with its header control or Ctrl+backtick. For complete scope and errors see [automation](../user-guide/automation.md), [workflow format](../workflow-format.md), [extension SDK](../extension-sdk.md), [network inspector](../network-inspector.md), [data ownership](../dataset-ownership.md) and [terminal guide](../user-guide/terminal.md).

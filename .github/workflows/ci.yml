@@ -114,6 +114,18 @@ jobs:
           (cd phase9-approved && npm run renderer:build)
       - name: Native Phase 8 profile upgrade and rollback
         run: xvfb-run -a bash -e -c 'openbox > /tmp/zero-phase9-upgrade-openbox.log 2>&1 & for i in $(seq 1 50); do if wmctrl -m >/dev/null 2>&1; then break; fi; sleep 0.1; done; bash tests/phase9-profile-upgrade.sh'
+      - name: Check out exact qualified 0xOwl baseline
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: dd4a8a1c431821de1b49c19e30ed1727b02a4168
+          path: phase13-baseline
+          persist-credentials: false
+      - name: Build pinned 0xOwl renderer
+        run: |
+          ln -s "$PWD/node_modules" phase13-baseline/node_modules
+          (cd phase13-baseline && npm run renderer:build)
+      - name: Native exact 0xOwl to Bowl profile upgrade and offline rollback
+        run: xvfb-run -a bash -e -c 'openbox >/tmp/bowl-profile-wm.log 2>&1 & for i in $(seq 1 50); do wmctrl -m >/dev/null 2>&1 && break; sleep .1; done; wmctrl -m; bash tests/bowl-profile-upgrade.sh'
       - name: Verify isolated HTTPS certificate trust and rejection
         run: xvfb-run -a bash -e -c 'openbox > /tmp/zero-https-openbox.log 2>&1 & for i in $(seq 1 50); do if wmctrl -m >/dev/null 2>&1; then break; fi; sleep 0.1; done; wmctrl -m; bash tests/https-fixture.sh'
       - name: Run bounded synthetic performance benchmark
@@ -160,9 +172,9 @@ jobs:
         run: |
           mkdir -p test-diagnostics/launcher-icons
           cp squashfs-root/zero-brouser.desktop test-diagnostics/launcher-icons/
-          for size in 16 32 48 64 128 256 512; do
-            cp "squashfs-root/usr/share/icons/hicolor/${size}x${size}/apps/zero-brouser.png" "test-diagnostics/launcher-icons/0xowl-$size.png"
-            cmp "src/assets/0xowl-$size.png" "test-diagnostics/launcher-icons/0xowl-$size.png"
+          for size in 16 20 24 32 48 64 128 256 512; do
+            cp "squashfs-root/usr/share/icons/hicolor/${size}x${size}/apps/zero-brouser.png" "test-diagnostics/launcher-icons/bowl-$size.png"
+            cmp "src/assets/bowl-$size.png" "test-diagnostics/launcher-icons/bowl-$size.png"
           done
       - name: Launch extracted AppImage with sandbox enabled
         id: extracted
@@ -186,7 +198,16 @@ jobs:
           sudo chmod 4755 phase8-baseline/dist/linux-unpacked/chrome-sandbox
       - name: Verify default packaged profile paths across branding transition
         if: ${{ !cancelled() && steps.extracted.outcome == 'success' }}
-        run: xvfb-run -a bash -e -c 'openbox > /tmp/zero-phase9-package-openbox.log 2>&1 & for i in $(seq 1 50); do if wmctrl -m >/dev/null 2>&1; then break; fi; sleep 0.1; done; wmctrl -m; bash tests/packaged-default-profile.sh'
+        run: dbus-run-session -- xvfb-run -a bash -e -c 'openbox > /tmp/zero-phase9-package-openbox.log 2>&1 & for i in $(seq 1 50); do if wmctrl -m >/dev/null 2>&1; then break; fi; sleep 0.1; done; wmctrl -m; NO_AT_BRIDGE=0 ACCESSIBILITY_ENABLED=1 timeout -k 5s 150s bash tests/packaged-default-profile.sh'
+      - name: Build exact 0xOwl unpacked baseline for packaged profile verification
+        if: ${{ !cancelled() && steps.extracted.outcome == 'success' }}
+        run: |
+          (cd phase13-baseline && node scripts/package-linux.cjs dir)
+          sudo chown root:root phase13-baseline/dist/linux-unpacked/chrome-sandbox
+          sudo chmod 4755 phase13-baseline/dist/linux-unpacked/chrome-sandbox
+      - name: Verify 0xOwl and Bowl packaged default profile continuity
+        if: ${{ !cancelled() && steps.extracted.outcome == 'success' }}
+        run: dbus-run-session -- xvfb-run -a bash -e -c 'openbox >/tmp/bowl-package-profile-wm.log 2>&1 & for i in $(seq 1 50); do wmctrl -m >/dev/null 2>&1 && break; sleep .1; done; wmctrl -m; NO_AT_BRIDGE=0 ACCESSIBILITY_ENABLED=1 timeout -k 5s 150s bash tests/packaged-default-profile.sh "$PWD/phase13-baseline/dist/linux-unpacked/zero-brouser" 0xOwl'
       - name: Generate and validate release inventory
         if: success()
         run: |
@@ -202,6 +223,8 @@ jobs:
           name: internal-release-candidate
           path: release-candidate/
           if-no-files-found: error
+      - name: Index screenshot dimensions and provenance
+        run: python3 scripts/capture-inventory.py test-diagnostics 'bowl-packaged-launch-*.png' ${{ github.event.pull_request.head.sha || github.sha }} a3f82dca85bd89834ecab7b767cd45ceb4b538db
       - name: Preserve packaging diagnostics
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -211,7 +234,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() && steps.extracted.outcome == 'success' && success() }}
         with:
-          name: 0xowl-linux
+          name: bowl-linux
           path: dist/*.AppImage
           if-no-files-found: error
 
