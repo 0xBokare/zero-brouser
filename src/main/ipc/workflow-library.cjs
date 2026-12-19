@@ -37,7 +37,7 @@ function registerWorkflowLibrary({ipcMain,win,getDialogWindow=()=>win,requireExp
   if(req.action==='recording')return recording(tab);
   if(req.action==='validate'){try{const checked=validate(req.workflow);return {ok:true,parameters:require('../../core/workflows.cjs').parameterNames(checked)};}catch(e){return {ok:false,message:e.message};}}
   if(executor.jobs.size||executor.recoveries.size)throw Error('Finish active browser operations before changing workflow library');
-  if(req.action==='save')return store.save(req.id,req.workflow);
+  if(req.action==='save'){const saved=store.save(req.id,req.workflow);tab.workflowChallenge=null;return saved;}
   if(req.action==='delete')return store.remove(req.id);
   if(dialogPending)throw Error('Workflow file dialog already open');
   dialogPending=true;

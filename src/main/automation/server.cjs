@@ -41,6 +41,7 @@ function createServer({adapter,now=Date.now,changed=()=>{}}){
   if(c.ids.has(id)){if(c.operation?.id===id){end(c,'INVALID_REQUEST');return;}fail(c,id,error('INVALID_REQUEST'));return;}if(c.ids.size>=limits.requests){fail(c,id,error('RATE_LIMITED'));end(c,'RATE_LIMITED');return;}c.ids.add(id);
   const spec=methods[q.method];if(!spec){fail(c,id,error('UNSUPPORTED_METHOD'));return;}
   const params=spec.params.safeParse(q.params);if(!params.success){fail(c,id,error('INVALID_REQUEST'));return;}
+  if(["dom.data","dom.style","dom.highlight","dom.accessibility"].includes(q.method)&&!c.caps.has("dom")){fail(c,id,error("CAPABILITY_DENIED"));return;}
   if(spec.capability&&!c.caps.has(spec.capability)){fail(c,id,error('CAPABILITY_DENIED'));record(c,q.method,id,'CAPABILITY_DENIED',start);return;}
   if(q.method==='session.disconnect'){reply(c,id,{disconnected:true});end(c,'SESSION_DISCONNECTED');return;}
   if(q.method==='request.cancel'){const op=c.operation;const requested=op?.id===params.data.id;if(requested)op.controller.abort();reply(c,id,{requested,priorEffectsMayRemain:!!requested});return;}

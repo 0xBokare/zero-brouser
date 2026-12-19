@@ -50,7 +50,19 @@ function bindParameters(definition,input={}){
  const parsed=z.record(paramName,bounded(512)).safeParse(input);
  if(!parsed.success||Object.keys(parsed.data).length!==names.length||names.some(n=>!Object.hasOwn(parsed.data,n))||Buffer.byteLength(JSON.stringify(parsed.data))>2048)
    throw new CommandError('INVALID_ARGUMENTS','Supply exactly the required runtime parameters (maximum 2048 bytes total)');
- if(definition.version===2)return {definition,inputs:parsed.data};
+ if(definition.version===2){
+  const inputs=parsed.data;
+  for(const [name,type] of Object.entries(definition.inputTypes||{})){
+   if(type==='string')continue;
+   try{
+    const value=JSON.parse(inputs[name]);
+    require('./program.cjs').safe(value);
+    if((value===null?'null':Array.isArray(value)?'array':typeof value)!==type)throw Error();
+    inputs[name]=value;
+   }catch{throw new CommandError('INVALID_ARGUMENTS','Invalid typed runtime input for '+name);}
+  }
+  return {definition,inputs};
+ }
  const bind=s=>{
   if(s.action==='ifText')return {...s,then:s.then.map(bind),...(s.otherwise?{otherwise:s.otherwise.map(bind)}:{})};
   if(s.valueFrom){const {valueFrom,...rest}=s;return {...rest,value:parsed.data[valueFrom]};}

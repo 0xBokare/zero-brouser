@@ -30,6 +30,12 @@ function createAdapter({workflowStore,gateway,tabs,current,isActive,isClosing,ex
   const timer=setTimeout(()=>{deadline=true;cancel();},method==='workflow.run'?120000:spec.kind==='navigation'?30000:method==='page.scan'?30000:method.startsWith('wait.')?p.timeoutMs+2000:20000);timer.unref();
   try{
    check();state();
+   if(method==="dom.support")return {version:1,pageSize:20};
+   if(method.startsWith("dom.")){
+    const {op=method.slice(4),...input}=p;
+    try{return await require("../../core/inspection.cjs").inspect(t,op,input,signal,scope);}
+    catch(e){check();throw error(e.code==="STALE"?"STALE_ELEMENT":"INVALID_REQUEST");}
+   }
    if(method==='workflow.support')return {version:2,maxOperations:12};
    if(method==='workflow.validate'||method==='workflow.run'){
     if(!gateway||!workflowStore)throw error('UNSUPPORTED_METHOD');

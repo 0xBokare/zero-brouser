@@ -43,6 +43,35 @@ Read-only discovery operates in the active document/selected supported same-orig
 | Command | Args | Syntax | Registered capability | Behavior and returned information |
 |---|---:|---|---|---|
 | `page scan` | 0–1 | `page scan [limit]` | `page.read` | Create scoped snapshot; default 200, 1–500 |
+| `dom refresh` | 0–0 | `dom refresh` | `page.read` | Bounded DOM refresh in the selected document |
+| `dom picker` | 0–0 | `dom picker` | `page.read` | Bounded DOM picker in the selected document |
+| `dom cancel` | 0–0 | `dom cancel` | `page.read` | Cancel the active node picker |
+| `dom changes` | 0–0 | `dom changes` | `page.read` | Bounded DOM changes in the selected document |
+| `dom tables` | 0–0 | `dom tables` | `page.read` | Bounded DOM tables in the selected document |
+| `dom data` | 1–2 | `dom data` | `data.read` | Preview selected visible table, list or repeated siblings |
+| `dom dataset` | 4–4 | `dom dataset` | `data.read` | Stage reviewed page fields for the export dialog |
+| `dom lists` | 0–0 | `dom lists` | `page.read` | Bounded DOM lists in the selected document |
+| `dom links` | 0–0 | `dom links` | `page.read` | Bounded DOM links in the selected document |
+| `dom forms` | 0–0 | `dom forms` | `page.read` | Bounded DOM forms in the selected document |
+| `dom children` | 0–2 | `dom children` | `page.read` | Bounded DOM children in the selected document |
+| `dom find` | 1–2 | `dom find` | `page.read` | Bounded DOM find in the selected document |
+| `dom within` | 2–3 | `dom within` | `page.read` | Search descendants of a scoped reference with optional offset |
+| `dom search` | 1–2 | `dom search` | `page.read` | Bounded DOM search in the selected document |
+| `dom siblings` | 1–2 | `dom siblings` | `page.read` | Bounded DOM siblings in the selected document |
+| `dom ancestors` | 1–2 | `dom ancestors` | `page.read` | Bounded DOM ancestors in the selected document |
+| `dom inspect` | 1–1 | `dom inspect` | `page.read` | Bounded DOM inspect in the selected document |
+| `dom parent` | 1–1 | `dom parent` | `page.read` | Bounded DOM parent in the selected document |
+| `dom text` | 1–1 | `dom text` | `page.read` | Bounded DOM text in the selected document |
+| `dom attributes` | 1–1 | `dom attributes` | `page.read` | Bounded DOM attributes in the selected document |
+| `dom html` | 1–1 | `dom html` | `page.read` | Bounded DOM html in the selected document |
+| `dom style` | 1–1 | `dom style` | `page.read` | Bounded DOM style in the selected document |
+| `dom box` | 1–1 | `dom box` | `page.read` | Bounded DOM box in the selected document |
+| `dom accessibility` | 1–1 | `dom accessibility` | `page.read` | Bounded DOM accessibility in the selected document |
+| `dom highlight` | 1–1 | `dom highlight` | `page.read` | Bounded DOM highlight in the selected document |
+| `dom selector` | 1–1 | `dom selector` | `page.read` | Bounded DOM selector in the selected document |
+| `dom control` | 1–1 | `dom control` | `page.read` | Resolve an eligible control by exact node identity for the normal approval path |
+| `dom bind` | 2–2 | `dom bind` | `page.read` | Verify selected main-document control identity against a durable JSON locator |
+| `dom watch` | 1–1 | `dom watch` | `page.read` | Bounded DOM watch in the selected document |
 | `dom tree` | 0–1 | `dom tree [limit]` | `page.read` | Tag-only tree in selected frame; default 300, 1–500 |
 | `element list` | 0–2 | `element list [offset] [limit]` | `page.read` | Snapshot slice; default 0 and 50; limit 1–500 |
 | `element info` | 1–1 | `element info <target>` | `page.read` | Resolved reference metadata without backend/context identifiers |

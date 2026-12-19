@@ -93,6 +93,36 @@ async function main(){
  const started=c.events.filter(x=>x.event==='operation.started').length;await req('events.unsubscribe');await req('page.title');assert.equal(c.events.filter(x=>x.event==='operation.started').length,started);
  await req('session.disconnect');await until(()=>c.closed,'matrix disconnect');report.methods=[...seen];console.log('PHASE13_METHODS '+JSON.stringify(report.methods));await shot('method-matrix');
  }finally{c.closePending();}});
+ await stage('dom-grants-and-isolation',async()=>{
+  const basic=await connect(['metadata']);
+  try{
+   assert.equal((await basic.request('dom.support')).pageSize,20);
+   await assert.rejects(basic.request('dom.read',{op:'inspect'}),{code:'CAPABILITY_DENIED'});
+   await basic.disconnect();
+  }finally{basic.closePending();}
+  const extraction=await connect(['extract']);
+  try{await assert.rejects(extraction.request('dom.data',{ref:'fixture'}),{code:'CAPABILITY_DENIED'});await extraction.disconnect();}finally{extraction.closePending();}
+  const first=await connect(['dom']);
+  let ref;
+  try{
+   const body=await first.request('dom.read',{op:'find',query:'body'});
+   ref=body.rows[0].ref;
+   assert.equal(body.rows[0].tag,'body');
+   assert(!JSON.stringify(body).includes('fixture-hidden-value'));
+   await assert.rejects(first.request('dom.style',{ref}),{code:'CAPABILITY_DENIED'});
+   await assert.rejects(first.request('dom.data',{ref}),{code:'CAPABILITY_DENIED'});
+   await assert.rejects(first.request('dom.read',{op:'find',query:'body:has(*)'}),{code:'INVALID_REQUEST'});
+   await first.disconnect();
+  }finally{first.closePending();}
+  const second=await connect(['dom','styles']);
+  try{
+   await assert.rejects(second.request('dom.read',{op:'inspect',ref}),{code:'STALE_ELEMENT'});
+   const own=(await second.request('dom.read',{op:'find',query:'body'})).rows[0];
+   assert.notEqual(own.ref,ref);
+   assert((await second.request('dom.style',{ref:own.ref})).details.length>0);
+   await second.disconnect();
+  }finally{second.closePending();}
+ });
  await stage('saved-program-review',async()=>{
   const workflow={version:2,name:'Synthetic count',origin,limits:{steps:4,iterations:2,ms:20000},steps:[
    {action:'locate',target:{name:'Search fixture'},as:'found',breakpoint:true},

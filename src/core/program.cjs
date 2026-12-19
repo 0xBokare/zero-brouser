@@ -25,7 +25,7 @@ const step=z.discriminatedUnion('action',[
 ]);
 const schema=z.strictObject({version:z.literal(2),name:z.string().min(1).max(100).regex(/^[^\p{C}]+$/u),
  description:string.optional(),origin:z.string().max(512).refine(s=>{try{return /^https?:/.test(s)&&new URL(s).origin===s;}catch{return false;}}),
- inputs:z.array(key).max(8).optional(),steps,limits:z.strictObject({steps:z.int().min(1).max(100),iterations:z.int().min(1).max(100),ms:z.int().min(100).max(90000)}),
+ inputTypes:z.record(key,z.enum(["string","number","boolean","array","object","null"])).optional(),inputs:z.array(key).max(8).optional(),steps,limits:z.strictObject({steps:z.int().min(1).max(100),iterations:z.int().min(1).max(100),ms:z.int().min(100).max(90000)}),
  onError:z.literal('stop').optional()});
 function safe(root){
  const stack=[[root,0]];
@@ -47,6 +47,7 @@ function compile(input){
  safe(input);
  const parsed=schema.safeParse(input);if(!parsed.success)invalid();
  const workflow=parsed.data,parameters=workflow.inputs||[],cap=new Set(['page.read']),review=[];
+ if(Object.keys(workflow.inputTypes||{}).some(k=>!parameters.includes(k)))invalid();
  if(new Set(parameters).size!==parameters.length)invalid();
  let operations=0,expanded=0,iterations=0,n=0;
  function visit(list,depth,mult,loop){
@@ -100,4 +101,4 @@ function compareValues(c,vars){
  if(typeof x!=='number'||typeof y!=='number')invalid();
  return {lt:x<y,le:x<=y,gt:x>y,ge:x>=y}[c.op];
 }
-module.exports={compile,read,compareValues};
+module.exports={safe,compile,read,compareValues};

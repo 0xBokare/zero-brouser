@@ -1,9 +1,9 @@
 name: Bowl overhead visual qualification
 on:
   push:
-    branches: [phase-15/programmable-automation, phase-14.1/bowl-rebranding, phase-14.3/automation-qualification, phase-14.4/memory-stability]
+    branches: [phase-16/advanced-dom-inspection, phase-15/programmable-automation, phase-14.1/bowl-rebranding, phase-14.3/automation-qualification, phase-14.4/memory-stability]
   pull_request:
-    branches: [phase-14.4/memory-stability, phase-13/browser-automation-protocol, phase-14.1/bowl-rebranding, phase-14.3/automation-qualification]
+    branches: [phase-15/programmable-automation, phase-14.4/memory-stability, phase-13/browser-automation-protocol, phase-14.1/bowl-rebranding, phase-14.3/automation-qualification]
 permissions:
   contents: read
 jobs:

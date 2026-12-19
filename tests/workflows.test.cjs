@@ -95,3 +95,10 @@ test('unresolved parameters cannot be directly executed, and duplicate recorder 
 
 test('review commitment binds the exact ephemeral plan; scope substitution and revocation fail closed',()=>{const tab={id:1,refs:{document:'doc'}};const p=prepare(tab,'id',workflow,0);assert.match(p.planDigest,/^[a-f0-9]{64}$/);assert.equal(p.tabId,1);assert.equal(p.documentId,'doc');assert.equal(p.expiresAt,60000);assert(!JSON.stringify(p).includes('Sample'));tab.workflowChallenge.bound.steps[1].target.name='Different';assert.throws(()=>consume(tab,'id',p.command.split(' ')[3],workflow,1),{code:'DENIED'});const q=prepare(tab,'id',workflow,0);tab.refs.document='new';assert.throws(()=>consume(tab,'id',q.command.split(' ')[3],workflow,1),{code:'DENIED'});const u=prepare(tab,'id',workflow,0);tab.workflowChallenge=null;assert.throws(()=>consume(tab,'id',u.command.split(' ')[3],workflow,1),{code:'DENIED'});});
 test('post-approval semantic identity rejects target substitution and ambiguity',()=>{const {assertSemanticIdentity}=require('../src/core/elements.cjs'),{References}=require('../src/core/references.cjs');const row={name:'Submit',type:'button'},node={name:{value:'Submit'},role:{value:'button'}};assertSemanticIdentity(row,node,'button');assert.throws(()=>assertSemanticIdentity(row,{...node,name:{value:'Buy now'}},'button'),{code:'STALE'});assert.throws(()=>assertSemanticIdentity(row,{...node,role:{value:'link'}},'button'),{code:'STALE'});const refs=new References(1);refs.commit(refs.begin(),[row,row]);assert.throws(()=>refs.resolve('role=button;name=Submit'),{code:'AMBIGUOUS'});});
+
+require('node:test')('typed runtime values use bounded JSON and reject unsafe keys and type mismatch',()=>{
+ const bind=v=>require('../src/core/workflows.cjs').bindParameters({version:2,inputs:['rows'],inputTypes:{rows:'array'}},{rows:v}).inputs.rows;
+ const a=require('node:assert/strict');
+ a.deepEqual(bind('[1,true,null]'),[1,true,null]);
+ for(const value of ['1','[{"constructor":1}]','[1e999]','['.repeat(20)+']'.repeat(20)])a.throws(()=>bind(value));
+});

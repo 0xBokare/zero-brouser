@@ -34,6 +34,9 @@ class Dataset{
    for(const table of data){if(!Array.isArray(table))fail('Invalid table extraction');for(const row of table){if(!Array.isArray(row))fail('Invalid table row');width=Math.max(width,Math.min(20,row.length));if(++seen>MAX_ROWS)break;}if(seen>MAX_ROWS)break;}
    columns=['table','row',...Array.from({length:width},(_,i)=>'column'+(i+1))];
    outer:for(const [i,table] of data.entries()){if(!Array.isArray(table))fail('Invalid table extraction');for(const [j,values] of table.entries()){if(!Array.isArray(values))fail('Invalid table row');if(!append({table:String(i+1),row:String(j+1),...Object.fromEntries(columns.slice(2).map((key,k)=>[key,cell(values[k])]))}))break outer;}}
+  }else if(kind==='selection'){
+   if(!Array.isArray(data?.columns)||!data.columns.length||data.columns.length>10||!Array.isArray(data.records)||data.records.length>20)fail('Invalid projection');columns=data.columns.map(column);
+   for(const values of data.records){if(!Array.isArray(values)||values.length!==columns.length)fail('Invalid cells');if(!append(Object.fromEntries(columns.map((k,i)=>[k,cell(values[i])]))))break;}
   }else if(kind==='links'||kind==='images'){
    if(!Array.isArray(data))fail('Invalid list extraction');columns=kind==='links'?['text','href']:['alt','width','height'];
    for(const item of data){if(!item||typeof item!=='object'||Array.isArray(item))fail('Invalid extraction row');if(!append(Object.fromEntries(columns.map(k=>[k,cell(item[k])]))))break;}

@@ -1,6 +1,6 @@
 import {useEffect,useState,useRef} from 'react';
 import type {AutomationRequest,AutomationStatus,Pairing,Client} from '../../shared/automation-contracts';
-const names:Record<string,string>={metadata:'Read page title and origin',discover:'Discover element metadata',extract:'Extract permitted visible data',interact:'Request reviewed element actions',navigate:'Request reviewed navigation',events:'Subscribe to session events'};
+const names:Record<string,string>={dom:'Read visible text, attributes and document structure',styles:'Read computed styles',accessibility:'Read accessibility hints',highlight:'Show temporary node overlays',metadata:'Read page title and origin',discover:'Discover element metadata',extract:'Extract permitted visible data',interact:'Request reviewed element actions',navigate:'Request reviewed navigation',events:'Subscribe to session events'};
 export function AutomationPanel(){const [status,setStatus]=useState<AutomationStatus|null>(null),[pair,setPair]=useState<Pairing|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
 const copyCode=useRef<HTMLButtonElement>(null),connect=useRef<HTMLButtonElement>(null);
 useEffect(()=>{if(pair)copyCode.current?.focus();},[pair]);

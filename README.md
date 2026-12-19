@@ -205,3 +205,7 @@ Experimental local protocol now has a generated input/result/event/error contrac
 ## Reviewed automation preview
 
 Use the [Phase 15 workflow guide](docs/phase15-acceptance.md) for scoped locators, conditions, bounded programs and the checkpoint debugger. This development branch requires explicit user review.
+
+See [DOM inspection and optional SDK grants](docs/phase16-acceptance.md) for the Phase 16 candidate.
+
+Phase 16.1 adds a trusted picker tooltip, computed accessibility fields, incremental branches, direct workflow insertion and confirmed structured exports. See [Inspector usage and limits](docs/phase16-acceptance.md#phase-161-candidate).

@@ -15,13 +15,13 @@ Protocol v1 has scan, semantic lookup, reference actions, extraction, waits, eve
 ## Checklist
 
 - [x] Gate A audit and branch isolation
-- [ ] 15A locators and waits
-- [ ] 15B validated model
-- [ ] 15C executor and review
-- [ ] 15D workspace debugger
-- [ ] 15E SDK
-- [ ] 15F examples and documentation
-- [ ] 15G qualification
+- [x] 15A locators and waits
+- [x] 15B validated model
+- [x] 15C executor and review
+- [x] 15D workspace debugger
+- [x] 15E SDK
+- [x] 15F examples and documentation
+- [x] 15G qualification
 
 ## Implementation checkpoint
 
@@ -29,3 +29,11 @@ Protocol v1 has scan, semantic lookup, reference actions, extraction, waits, eve
 - 15D–F implemented in part. 2d8decf adds the saved program protocol and native review test. Follow-up includes post-review identity checks, recorder conversion, breakpoint editing, diagnostics and a local program. SDK work lives in the paired repository.
 - PASS for 50 focused tests across phase15, workflows and dataset ownership. TypeScript and docs validation ran locally. Socket tests require hosted Linux. The earlier native protocol and packaged runs passed on 2d8decf.
 - 15G pending final paired CI. Consult draft PR 22 and the SDK PR before resuming. Rebuild from their exact revisions. Known limits include control-only discovery, bounded polling, string runtime inputs, metadata-only match loops, masked return values and restricted external programs. No physical claim beyond prior startup.
+
+### Reconciled against the final Phase 15 runs
+
+Checked milestones denote delivered engineering increments. Browser 8c8f098 and SDK 5c8e633 passed 10 and 8 hosted checks respectively. Browser unit results were 245 passed with two optional skips. Python and Node each passed 12 tests. Installed qualification covered 18 stages. Only Phase 14.4 startup is maintainer-confirmed on physical Kali.
+
+In Workflow, convert a synthetic recording, replace all placeholders, save, edit the breakpoint list, then review the saved plan. Pause before the selected step, inspect masked variable summaries, advance once and inspect the bounded operation history. Export diagnostics and check for absence of values. Stop during a wait and confirm navigation invalidates the old review. Repeat from the System Terminal with program.py and program.mjs using fresh pairing for each. These physical checks require manual verification.
+
+External v2 execution requires a saved exact-origin plan, no runtime parameters, at most 12 operations and fresh review. Data reads, reference targets and navigation remain restricted. Match loops expose metadata only. Never convert a metadata item to action authority.

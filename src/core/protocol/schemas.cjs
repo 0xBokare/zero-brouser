@@ -1,9 +1,9 @@
 'use strict';
 const {z}=require('zod');
 const limits=Object.freeze({frame:32768,response:262144,connections:8,clients:4,pairMs:60000,approvalMs:60000,sessionMs:300000,requests:128,rate:20,mutations:12,waitMs:10000});
-const capabilities=['metadata','discover','extract','interact','navigate','events'];
+const capabilities=['metadata','discover','extract','interact','navigate','events','dom','styles','accessibility','highlight'];
 const id=z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),secret=z.string().regex(/^[a-f0-9]{64}$/),cap=z.enum(capabilities),label=z.string().regex(/^[A-Za-z0-9 ._()-]{1,64}$/);
-const hello=z.strictObject({version:z.literal(1),id,method:z.literal('session.connect'),params:z.strictObject({instance:id,pair:secret,label,capabilities:z.array(cap).min(1).max(6).refine(x=>new Set(x).size===x.length)})});
+const hello=z.strictObject({version:z.literal(1),id,method:z.literal('session.connect'),params:z.strictObject({instance:id,pair:secret,label,capabilities:z.array(cap).min(1).max(10).refine(x=>new Set(x).size===x.length)})});
 const request=z.strictObject({version:z.literal(1),id,instance:id,session:id,token:secret,method:z.string().min(1).max(80),params:z.record(z.string(),z.unknown())});
 const empty=z.strictObject({}),ref=z.string().regex(/^@[a-f0-9]{16}-[a-z0-9]{1,20}$/),bounded=z.string().max(256),waitTarget=z.string().min(1).max(256),ms=z.number().int().min(100).max(limits.waitMs).default(3000);
 const methods=Object.create(null);
@@ -24,6 +24,11 @@ for(const name of ['visible','hidden','exists','enabled'])add('wait.'+name,'disc
 add('wait.text','extract',z.strictObject({text:waitTarget,timeoutMs:ms}),'wait text',p=>[p.text,String(p.timeoutMs)]);
 for(const [name,kind] of Object.entries({extractText:'text',extractLinks:'links',extractImages:'images',extractTable:'table'}))add('data.'+name,'extract',empty,'extract '+kind);
 add('workflow.support','metadata');
+add('dom.support','metadata');
+add('dom.data','extract',z.strictObject({ref:z.string().min(1).max(64),offset:z.int().min(0).max(499).optional()}));
+const inspection=require('../inspection.cjs');
+add('dom.read','dom',inspection.params.extend({op:z.enum(['inspect','find','search','parent','children','siblings','ancestors','selector','html','tables','forms','links','lists'])}));
+for(const [op,grant] of [['style','styles'],['accessibility','accessibility'],['highlight','highlight']])add('dom.'+op,grant,z.strictObject({ref:z.string().min(1).max(64)}));
 const saved=z.strictObject({workflowId:z.string().uuid()});
 add('workflow.validate','interact',saved);
 add('workflow.run','interact',saved,null,()=>[],'mutation');
