@@ -1,10 +1,12 @@
+import {hasPick} from '../workflows/insert';
 import {Explore} from './Explore';
 import {useEffect,useState} from 'react';
 import {filterElements} from '../../shared/element-filter.mjs';
 import type {ElementReference,FrameChoice,DomTree} from '../../shared/contracts';
 type Props={context?:import('../../shared/contracts').ExpectedContext;domSnapshot:DomTree|null;frames:FrameChoice[];autoRefresh:boolean;onAutoRefresh:(v:boolean)=>void;durationMs?:number;watch?:{active:boolean;dirty:boolean};frameOrigin?:string|null;rows:ElementReference[];scanning:boolean;stale:boolean;run:(line:string)=>Promise<void>;prefill:(line:string)=>void;notify:(text:string,error?:boolean)=>void;close:()=>void};
 export function Inspector({context,domSnapshot,frames,autoRefresh,onAutoRefresh,durationMs,watch,frameOrigin,rows,scanning,stale,run,prefill,notify,close}:Props){
- const [view,setView]=useState<'elements'|'dom'|'explore'>('elements');
+ const [view,setView]=useState<'elements'|'dom'|'explore'>(hasPick(context)?'explore':'elements');
+ useEffect(()=>{const open=()=>{if(hasPick(context))setView('explore')};window.addEventListener('bowl-pick-request',open);return()=>window.removeEventListener('bowl-pick-request',open)},[context]);
  const [query,setQuery]=useState(''),[type,setType]=useState('all'),[visible,setVisible]=useState(false),[enabled,setEnabled]=useState(false);
  const [page,setPage]=useState(0);useEffect(()=>setPage(0),[query,type,visible,enabled,rows.length]);
  const types=[...new Set(rows.map(r=>r.type))].sort();

@@ -1,0 +1,182 @@
+.workflow-workspace.settings-workspace {
+  max-width: none;
+  width: 100%;
+  overflow: auto;
+  display: block;
+  padding: 12px;
+}
+.workflow-workspace .studio {
+  font-size: 12px;
+  container-type: inline-size;
+  min-width: 0;
+  line-height: 1.5;
+}
+.studio-layout {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  height: clamp(320px, 55vh, 760px);
+  resize: vertical;
+  min-height: 220px;
+  margin: 8px 0;
+}
+.studio-layout aside {
+  background: var(--surface);
+  padding: 9px;
+  overflow: auto;
+  resize: horizontal;
+  min-width: 140px;
+  width: 175px;
+  max-width: 40%;
+}
+.studio-layout aside:last-child {
+  width: 225px;
+  border-left: 1px solid var(--border);
+}
+.studio-layout aside:first-child {
+  border-right: 1px solid var(--border);
+}
+.studio summary {
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 0;
+}
+.studio button,
+.workflow-workspace .workflow-actions button {
+  font-size: 12px;
+  padding: 4px 8px;
+  min-height: 25px;
+}
+.studio aside details button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  background: transparent;
+  border-color: transparent;
+  white-space: normal;
+}
+.studio aside details button:hover,
+.studio button[aria-pressed="true"] {
+  background: var(--selected);
+}
+.studio label,
+.studio legend {
+  color: var(--secondary);
+  display: block;
+  margin: 5px 0;
+}
+.studio input:not([type="checkbox"]),
+.studio select {
+  font-size: 12px;
+  width: 100%;
+  min-width: 0;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 4px 6px;
+  border-radius: 4px;
+}
+.studio :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.studio-tools,
+.studio-meta,
+.studio-pair {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin: 4px 0;
+}
+.studio-meta input,
+.studio-pair label {
+  flex: 1 1 95px;
+}
+.studio-board {
+  flex: 1;
+  min-width: 120px;
+  background-color: var(--bg);
+  overflow: auto;
+  padding: 14px;
+  background-image: radial-gradient(var(--border) 0.8px, transparent 1px);
+  background-size: 16px 16px;
+  user-select: none;
+  cursor: grab;
+}
+.studio-board > div {
+  width: max-content;
+  min-width: 190px;
+  margin: auto;
+}
+.studio-board small {
+  font-size: 11px;
+  color: var(--secondary);
+  display: block;
+  padding-left: 10px;
+}
+.studio-board button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  background: var(--surface);
+  width: 195px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--secondary);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: move;
+}
+.studio-row button small {
+  padding: 0;
+}
+.studio-board button[aria-pressed="true"] {
+  border-color: var(--focus);
+}
+.studio-board.linear {
+  background-image: none;
+}
+.studio-board.linear .studio-row {
+  display: flex;
+  align-items: center;
+}
+.studio-board.linear .studio-row > small {
+  width: 48px;
+}
+.studio-board.linear button {
+  flex-direction: row;
+  gap: 10px;
+  width: auto;
+}
+.studio-vars,
+.studio [role="status"] {
+  padding: 5px 8px;
+  background: var(--surface);
+  overflow: auto;
+  max-height: 200px;
+}
+@container (max-width:625px) {
+  .studio-layout {
+    flex-wrap: wrap;
+    overflow: auto;
+    display: block;
+  }
+  .studio-layout aside,
+  .studio-layout aside:last-child {
+    max-width: none;
+    width: 100%;
+    resize: vertical;
+    max-height: 240px;
+  }
+  .studio-board {
+    max-height: 300px;
+    min-height: 145px;
+  }
+}
+.studio-row [data-execution="running"],
+.studio-row [data-execution="waiting"],
+.studio-row [data-execution="paused"] { outline: 2px solid var(--focus); }
+.studio-row [data-execution="failed"] { border-left: 4px solid #cf5353; }
+.studio-row [data-execution="skipped"] { border-style: dashed; }

@@ -5,6 +5,8 @@
 **A browser with a built-in terminal.** Bowl is a programmable Chromium browser that combines everyday browsing with semantic automation, data extraction, developer tooling and security investigation.
 
 **Browse. Script. Automate. Investigate.**
+[Automation Studio](docs/automation-studio.md) edits reviewed workflow v2 programs as connected blocks or JSON. See [qualification scope](docs/phase17-acceptance.md).
+
 
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Linux x64](https://img.shields.io/badge/platform-Linux%20x64-lightgrey) ![Version 0.0.1](https://img.shields.io/badge/version-0.0.1-lightgrey) ![Internal development](https://img.shields.io/badge/status-internal%20development-orange)
 

@@ -1,5 +1,5 @@
 import {Collection} from "./Collection";
-import { Insert } from "../workflows/insert";
+import { Insert,takePick } from "../workflows/insert";
 import { useEffect, useState, useRef } from "react";
 import { resultSchema, type ExpectedContext } from "../../shared/contracts";
 type Pair = { key: string; value: string };
@@ -259,7 +259,9 @@ export function Explore({
   }
   useEffect(() => {
     mounted.current = true;
-    void show("dom children", 0, true);
+    const begin=()=>{if(takePick(context)){void show('dom picker');return true}return false}
+    window.addEventListener('bowl-pick-request',begin)
+    if(!begin())void show("dom children", 0, true);
     const shortcut = (event: KeyboardEvent) => {
       if (event.key === "Escape" && picking.current)
         void request("dom cancel").catch(() => {});
@@ -277,7 +279,7 @@ export function Explore({
     };
     window.addEventListener("keydown", shortcut);
     return () => {
-      window.removeEventListener("keydown", shortcut);
+      window.removeEventListener("keydown", shortcut);window.removeEventListener("bowl-pick-request",begin);
       mounted.current = false;
       if (picking.current) void request("dom cancel").catch(() => {});
       void releaseInspection();

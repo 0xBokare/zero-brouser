@@ -274,6 +274,96 @@ await until(()=>ui('document.querySelector(".workflow-editor")?.value.includes("
 const draft161=JSON.parse(await ui('document.querySelector(".workflow-editor").value'));
 assert.equal(draft161.steps[0].action,'locate');assert.equal(draft161.steps[0].target.id,'submit');
 await ui('document.querySelector(".workflow-editor").scrollIntoView({block:"center"})');await screenshot('bowl-phase161-editor');
+// Exercise the rendered component with real library, DOM IPC and browser compiler.
+const started17=performance.now();
+const studio17=async (selector)=>until(()=>ui('!!document.querySelector('+JSON.stringify(selector)+')'));
+const click17=async name=>until(()=>ui('(()=>{const el=Array.from(document.querySelectorAll(".workflow-workspace button")).find(b=>b.textContent.trim()==='+JSON.stringify(name)+'&&!b.disabled);if(el)el.click();return !!el})()'));
+const shot17=async (name,selector='.studio-layout')=>{
+ await studio17(selector);await ui('new Promise(done=>{document.querySelector('+JSON.stringify(selector)+').scrollIntoView({block:"center"});requestAnimationFrame(()=>requestAnimationFrame(()=>done(true)))})');await screenshot('bowl-phase17-'+name);
+};
+await studio17('[data-vertex="steps.0"]');
+console.log('STUDIO_MOUNTED_AFTER_INSERT_MS',performance.now()-started17);
+await shot17('locator');
+// Preserve the first unsaved insertion while adding a separate reviewed interaction.
+await ui('window.zero.layout({action:"tool",tool:"browser"})');
+await studio17('#explore-dom');
+await ui('document.querySelector("#explore-dom").click()');
+await studio17('[aria-label="DOM query"]');
+await until(()=>ui('document.querySelector(\'[aria-label="Explore document"]\')?.textContent.includes("html")'));
+await setFind161('#submit');await button16('▸ button Submit');await button16('selector');await button16('Add to Workflow');
+await reveal16('[aria-label="Add to Workflow"]','identity verified');
+await ui(`(()=>{
+ const dialog=document.querySelector('[aria-label="Add to Workflow"]');
+ const control=Array.from(dialog.querySelectorAll('select')).find(s=>Array.from(s.options).some(o=>o.value==='click'));
+ control.value='click';control.dispatchEvent(new Event('change',{bubbles:true}));
+})()`);
+await button16('Insert into editor');
+await studio17('[data-vertex="steps.1"]');
+const twice17=JSON.parse(await ui('document.querySelector(".workflow-editor").value'));
+assert.deepEqual(twice17.steps[0],draft161.steps[0]);
+assert.equal(twice17.steps[1].action,'click');
+assert.equal(twice17.steps[1].target.id,'submit');
+await shot17('interaction');
+await click17('Undo insertion');
+await until(()=>ui('JSON.parse(document.querySelector(".workflow-editor").value).steps.length===1'));
+await click17('Blank workflow');await click17('Open editable copy');
+await until(()=>ui('document.querySelector(".studio-board")?.textContent.includes("Add a node")'));
+await shot17('blank');
+const add17=async a=>ui('document.querySelector('+JSON.stringify('[data-add="'+a+'"]')+').click()');
+await add17('if');await studio17('[data-vertex="steps.0.then.0"]');
+await shot17('branches');
+await add17('repeat');await studio17('[data-vertex="steps.1.steps.0"]');
+await shot17('loop');
+await click17('Undo');await until(()=>ui('!document.querySelector(\'[data-vertex="steps.1"]\')'));
+await click17('Redo');await studio17('[data-vertex="steps.1.steps.0"]');
+const drag17=await ui(`(()=>{
+ const source=document.querySelector('[data-add="scan"]'),board=document.querySelector('.studio-board'),dataTransfer=new DataTransfer()
+ for(const [el,action] of [[source,'dragstart'],[board,'dragover'],[board,'drop'],[source,'dragend']])el.dispatchEvent(new DragEvent(action,{dataTransfer,bubbles:true,cancelable:true}))
+ return true
+})()`);assert(drag17);
+await studio17('[data-vertex="steps.2"]');
+await ui('document.querySelector(".studio-vars").open=true');
+await shot17('variables','.studio-vars');
+await click17('Validate');await until(()=>ui('document.querySelector(".workflow-workspace").textContent.includes("Schema valid.")'));
+await click17('JSON');
+await shot17('json','.workflow-editor');
+const source17=await ui('document.querySelector(".workflow-editor").value');
+assert.equal(JSON.parse(source17).steps[2].action,'scan');
+await ui(`(()=>{const el=document.querySelector(".workflow-editor");Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(el,'{');el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+await until(()=>ui('document.querySelector(".workflow-workspace").textContent.includes("Invalid JSON")'));
+await shot17('invalid-json','.workflow-editor');
+await click17('Undo');await until(()=>ui('document.querySelector(".workflow-editor").value==='+JSON.stringify(source17)));
+await click17('Visual');
+await studio17('[data-vertex="steps.2"]');
+await ui('Array.from(document.querySelectorAll(".studio aside details")).at(-1).open=true');
+await shot17('templates','.studio aside details:last-child');
+await click17('Blank workflow');await click17('Open editable copy');
+await studio17('.studio aside input');
+await ui(`(()=>{const el=document.querySelector('.studio aside input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'assert');el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+await until(()=>ui('document.querySelectorAll("[data-add]").length===1'));
+await ui(`document.querySelector('.studio aside input').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))`);
+await studio17('[data-vertex="steps.0"]');
+assert.equal(JSON.parse(await ui('document.querySelector(".workflow-editor").value')).steps[0].action,'assert');
+await shot17('keyboard');
+for(const size of [5,10,20,30,90]){
+ const render=await ui(`(async()=>{
+ const frame=()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())));
+ const el=document.querySelector('.workflow-editor');
+ const plan=JSON.parse(el.value);
+ plan.steps=Array.from({length:${size}},()=>({action:'log'}));
+ const text=JSON.stringify(plan);
+ const start=performance.now();
+ Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(el,text);
+ el.dispatchEvent(new Event('input',{bubbles:true}));await frame();
+ const board=document.querySelector('.studio-board'),load=performance.now()-start;
+ const scroll=performance.now();board.scrollTo(0,board.scrollHeight);await frame();
+ return {load,scroll:performance.now()-scroll,n:board.querySelectorAll('[data-vertex]').length}
+ })()`);
+ assert.equal(render.n,size);
+ console.log('STUDIO_RENDER',JSON.stringify(render));
+}
+await click17('Blank workflow');await click17('Open editable copy');
+console.log('STUDIO_INTERACTIONS_PASS');
 await ui('window.zero.layout({action:"tool",tool:"browser"})');
 await until(()=>ui('!!document.querySelector("#explore-dom")'));
 await ui('document.querySelector(".inspector-mode button").click()');
@@ -314,6 +404,8 @@ await ui('document.querySelector("[aria-label=Theme]").closest("form").requestSu
 await until(()=>ui('document.documentElement.dataset.theme==="light"'));
 assert.equal(JSON.parse(fs.readFileSync(path.join(profile,'zero-settings.json'),'utf8')).theme,'light');
 await screenshot('zero-settings-light');
+await ui('window.zero.layout({action:"tool",tool:"workflows"})');
+await shot17('light');
 await ui(`document.querySelector('[title="Browser"]').click()`);await until(viewMatches);
 // Bounds alone do not prove the compositor has painted the restored page.
 await until(async()=>{
@@ -553,6 +645,18 @@ await ui('document.querySelector("[title=Workflows]").click()');await until(()=>
 await ui('Array.from(document.querySelectorAll(".workflow-workspace button")).find(b=>b.textContent==="Load recording draft").click()');
 await until(()=>ui('document.querySelector(".workflow-editor").value.includes("REPLACE_WITH_NON_SECRET_VALUE")'));
 await screenshot('zero-phase4-recording');
+await click17('Convert actions only · omit initial navigation and mask inputs');
+await studio17('[data-vertex="steps.0"]');
+const converted17=JSON.parse(await ui('document.querySelector(".workflow-editor").value'));
+assert.equal(converted17.version,2);
+assert.deepEqual(converted17.steps.map(x=>x.action),recording.workflow.steps.slice(1).map(x=>x.action));
+assert(converted17.inputs.includes(converted17.steps.find(x=>x.action==='fill').value.from));
+assert(!JSON.stringify(converted17).includes('Recorder sample value'));
+await click17('Validate');
+await until(()=>ui('document.querySelector(".workflow-workspace").textContent.includes("Schema valid.")'));
+await shot17('converted');
+await click17('Undo');
+await until(()=>ui('document.querySelector(".workflow-editor").value.includes("REPLACE_WITH_NON_SECRET_VALUE")'));
 console.log('Opt-in manual recording and sensitive value exclusion verified');
 await ui('document.querySelector("[title=Browser]").click()');await until(()=>w.contentView.children.find(v=>v.webContents===workflowPage)?.getBounds().width>0);
 await ok('record discard');

@@ -239,6 +239,7 @@ for(const action of ['import','export'])cmd('workflow '+action,0,1,async(t,args,
  const result=await libraryRequest(sender,req,{tabId:t.id,documentId:t.refs.document});
  return result?{completed:true,id:result.id||args[0]}:{completed:false};
 },{capabilities:['page.interact'],observation:true});
+cmd('studio',0,0,t=>{if(t.private)throw new CommandError('DENIED','Studio requires a regular tab');return 'Automation Studio';},{capabilities:['page.read'],description:'Open Automation Studio'});
 cmd('workflow list',0,0,t=>{if(t.private)throw new CommandError('DENIED','Workflow library unavailable in private tabs');return workflowStore.summary();},{capabilities:['page.read']});
 cmd('workflow validate',1,1,(t,[id])=>{if(t.private)throw new CommandError('DENIED','Workflow library unavailable in private tabs');const p=workflows.plan(workflowStore.get(id));return {name:p.workflow.name,origin:p.workflow.origin,steps:p.workflow.steps.length,operationCount:p.operationCount,capabilities:p.capabilities,parameters:p.parameters};},{capabilities:['page.read']});
 cmd('workflow prepare',1,2,(t,[id,raw='{}'])=>{let params;try{params=JSON.parse(raw);}catch{throw new CommandError('INVALID_ARGUMENTS','Invalid runtime parameter JSON');}return gateway.prepare(t,id,params);},{capabilities:['page.read'],sensitive:true,description:'Review and request a one-use execution approval'});

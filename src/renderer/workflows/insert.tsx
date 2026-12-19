@@ -1,6 +1,13 @@
+import { inserted, decode, graph } from "./studio";
 import { useEffect, useState } from "react";
 import type { ExpectedContext } from "../../shared/contracts";
-type Draft = { id: string | null; text: string; undo?: Draft };
+type Draft = {
+  replace?: string;
+  history?: string[];
+  id: string | null;
+  text: string;
+  undo?: Draft;
+};
 type Plan = {
   version: number;
   name: string;
@@ -16,6 +23,18 @@ type Check = {
   tag: string;
   actions: string[];
 };
+let picking = "";
+export function requestPick(ctx: ExpectedContext) {
+  picking = ctx.tabId + "/" + ctx.documentId;
+}
+export function hasPick(ctx?: ExpectedContext) {
+  return !!ctx && picking === ctx.tabId + "/" + ctx.documentId;
+}
+export function takePick(ctx: ExpectedContext) {
+  const pending = hasPick(ctx);
+  picking = "";
+  return pending;
+}
 const drafts = new Map<string, Draft>();
 export function draftFor(ctx: ExpectedContext, value?: Draft) {
   const key = ctx.tabId + "/" + ctx.documentId;
@@ -98,28 +117,9 @@ export function Insert({
     plan = undefined;
   }
   const target = JSON.parse(locator);
-  const step =
-    op === "extract"
-      ? { action: op, kind: "table" }
-      : ["wait", "assert"].includes(op)
-        ? {
-            action: op,
-            when: { is: "visible", target },
-            ...(op === "wait" ? { timeoutMs: 5000 } : {}),
-          }
-        : {
-            action: op,
-            target,
-            ...(["fill", "select"].includes(op)
-              ? { value: { from: key } }
-              : op === "locate"
-                ? { as: key }
-                : op === "read"
-                  ? { as: key, property: "text" }
-                  : {}),
-          };
+  const step = inserted(op, target, key);
   const length = Array.isArray(plan?.steps) ? plan.steps.length : 0;
-  async function insert() {
+  async function insert(replace = false) {
     setBusy(true);
     try {
       if (
@@ -130,8 +130,31 @@ export function Insert({
       )
         throw Error("Choose an editable v2 workflow on this origin.");
       const next = { ...plan, steps: [...plan.steps] };
-      next.steps.splice(pos < 0 ? length : pos, 0, step);
-      if (["fill", "select"].includes(op))
+      if (replace && prior?.replace && choice === "draft") {
+        const parsed = decode(prior.text);
+        const original = graph(parsed).find(
+          (r) => r.id === prior.replace,
+        )?.step;
+        if (!original) throw Error("Reselect this node.");
+        if (original.target) original.target = target;
+        else if (original.when?.target) original.when.target = target;
+        else throw Error("This operation does not accept a locator.");
+        if (
+          ![
+            "locate",
+            "read",
+            "wait",
+            "assert",
+            "if",
+            "while",
+            "forMatches",
+          ].includes(original.action) &&
+          !check?.actions.includes(original.action)
+        )
+          throw Error("Unsupported interaction for the selected control.");
+        next.steps = parsed.steps;
+      } else next.steps.splice(pos < 0 ? length : pos, 0, step);
+      if (!replace && ["fill", "select"].includes(op))
         next.inputs = [...new Set([...(plan.inputs || []), key])];
       const validation = (await window.zero.workflowLibrary(
         { action: "validate", workflow: next },
@@ -146,15 +169,16 @@ export function Insert({
           !live.actions.includes(op))
       )
         throw Error("Target changed. Refresh the selection.");
-      if (prior && choice !== "draft" && prior.text !== draftFor(ctx)?.text)
+      if (prior?.text !== draftFor(ctx)?.text)
         throw Error("Editor changed. Reopen selection.");
-      const undo = prior || {
+      const undo = prior ? { ...prior, undo: undefined } : {
         id: saved?.id || null,
         text: JSON.stringify(plan, null, 2),
       };
       draftFor(ctx, {
         id: choice === "draft" ? prior?.id || null : saved?.id || null,
         text: JSON.stringify(next, null, 2),
+        history: prior?.history,
         undo: { id: undo.id, text: undo.text },
       });
       window.dispatchEvent(new Event("bowl-insert"));
@@ -281,6 +305,14 @@ export function Insert({
       <button disabled={busy || !check?.match} onClick={() => void insert()}>
         Insert into editor
       </button>
+      {choice === "draft" && prior?.replace && (
+        <button
+          disabled={busy || !check?.match}
+          onClick={() => void insert(true)}
+        >
+          Replace locator in {prior.replace}
+        </button>
+      )}
       <button onClick={close}>Cancel</button>
     </section>
   );

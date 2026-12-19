@@ -18,6 +18,7 @@ const {requireContext}=require('./contracts.cjs');
 const {safeExport}=require('../safe-export.cjs');
 const id=z.string().uuid();
 const request=z.discriminatedUnion('action',[
+ z.strictObject({action:z.literal('invalidate')}),
  z.strictObject({action:z.literal('list')}),
  z.strictObject({action:z.literal('recording')}),
  z.strictObject({action:z.literal('validate'),workflow:z.unknown()}),
@@ -33,6 +34,7 @@ function registerWorkflowLibrary({ipcMain,win,getDialogWindow=()=>win,requireExp
   if(!isTrusted(e))throw Error('Untrusted IPC sender');if(requireExpected(e)&&!expected)throw Error('Tool library requires document context');
   const req=request.parse(input),tab=current();requireContext(tab,expected);const document=tab.refs.document;
   if(tab.private||tab.retiring)throw Error('Workflow library unavailable in private or recovering tab');
+  if(req.action==='invalidate'){tab.workflowChallenge=null;return true;}
   if(req.action==='list')return store.list();
   if(req.action==='recording')return recording(tab);
   if(req.action==='validate'){try{const checked=validate(req.workflow);return {ok:true,parameters:require('../../core/workflows.cjs').parameterNames(checked)};}catch(e){return {ok:false,message:e.message};}}

@@ -12,6 +12,9 @@ on:
       - src/main.cjs
       - src/core/inspection*.cjs
       - src/renderer/inspector/**
+      - src/renderer/workflows/**
+      - src/core/workflows.cjs
+      - tests/studio.test.cjs
       - tests/desktop.cjs
       - src/main/automation/server.cjs
       - src/main/browser/favicon.cjs

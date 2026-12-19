@@ -22,7 +22,7 @@ function createGateway({executor,store,isActive,state}){
   try{const status=await workflow.execute(p,tab,signal,{operationId:job.operationId,timedOut:()=>job.timedOut,
    check:(t,origin,doc,allow)=>checkTarget(t,origin,doc,allow,isActive),
    finalize:()=>commitDataset(tab,job,signal),
-   progress:value=>{tab.workflowStatus=value;state();},
+   progress:value=>{tab.workflowStatus={...value,workflowId:id};state();},
    invoke:async(op,s,caps)=>{
     guard(s);
     if(tab.protocolReview?.signal===s){

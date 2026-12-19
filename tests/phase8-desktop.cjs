@@ -198,6 +198,15 @@ await stage('phase11-independent-native-groups',async()=>{
  wc.focus();await until(()=>wc.isFocused());const b=view.getBounds();await child('document.querySelector(".overlay-move").focus()');nativeKey('Right');await until(()=>view.getBounds().x===b.x+10);
  await child('window.zero.layout({action:"group-tab-add",id:'+JSON.stringify(id)+',tool:"scripts"})');await until(()=>child('document.querySelector(".workflow-workspace h1")?.textContent==="Scripts"').catch(()=>false));await screenshot('0xowl-phase11-independent-floating-group');
  await child('window.zero.layout({action:"group-place",id:'+JSON.stringify(id)+',side:"detached"})').catch(()=>{});const detached=await until(()=>BrowserWindow.getAllWindows().find(x=>x!==w&&x.getTitle()==='Bowl Panel Group'));await until(()=>wc.isDestroyed());await until(()=>detached.webContents.executeJavaScript('document.querySelector(".workflow-workspace h1")?.textContent==="Scripts"').catch(()=>false));await screenshot('0xowl-phase11-independent-detached-group');
+ const detachedUI=code=>detached.webContents.executeJavaScript(code);
+ await detachedUI('window.zero.layout({action:"group-tab-add",id:'+JSON.stringify(id)+',tool:"workflows"})');
+ await until(()=>detachedUI('!!document.querySelector(".studio-board")'));
+ await detachedUI('document.querySelector(".studio-board").scrollIntoView({block:"center"})');
+ await screenshot('bowl-phase17-detached');
+ await detachedUI('window.zero.layout({action:"group-tab-remove",id:'+JSON.stringify(id)+',tool:"workflows"})');
+ await detachedUI('window.zero.layout({action:"group-select",id:'+JSON.stringify(id)+',tool:"scripts"})');
+ await until(()=>detachedUI('document.querySelector(".workflow-workspace h1")?.textContent==="Scripts"'));
+
  await detached.webContents.executeJavaScript('window.zero.layout({action:"group-place",id:'+JSON.stringify(id)+',side:"right"})').catch(()=>{});await until(()=>detached.isDestroyed());await until(()=>ui('document.querySelector('+JSON.stringify('.aux-group[data-group-id="'+id+'"] .workflow-workspace h1')+')?.textContent==="Scripts"'));await until(viewMatches);assert.deepEqual((await layoutState()).groups.find(g=>g.id===id).tabs,['network','scripts']);
  await layoutCall({action:'group-place',id,side:'overlay'});const restored=await until(()=>find(id)),rwc=restored.webContents;await until(()=>rwc.executeJavaScript('document.querySelector(".workflow-workspace h1")?.textContent==="Scripts"').catch(()=>false));await layoutCall({action:'save-custom'});const saved=(await layoutState()).savedCustom.groups.find(g=>g.id===id);assert(saved.overlayRect);assert(saved.detachedRect);await layoutCall({action:'preset',preset:'browser'});await until(()=>rwc.isDestroyed());await layoutCall({action:'restore-custom'});const again=await until(()=>find(id));await until(()=>again.webContents.executeJavaScript('document.querySelector(".workflow-workspace h1")?.textContent==="Scripts"').catch(()=>false));assert.equal((await layoutState()).groups.find(g=>g.id===id).side,'overlay');
  }finally{await layoutCall({action:'reset'});await until(viewMatches);}
@@ -244,7 +253,10 @@ await layoutCall({action:'reset'});assert.equal((await layoutState()).workspace,
    nativeKey('ctrl+c');await until(async()=>await clipboard.readText('clipboard')===marker);
    await clipboard.writeText(initial,'clipboard');nativeKey('ctrl+a','ctrl+v');await until(()=>ui('document.querySelector('+JSON.stringify(selector)+').value==='+JSON.stringify(initial)));
   }
-  await select('Workflows','textarea[aria-label="Workflow JSON"]');await edit('textarea[aria-label="Workflow JSON"]','{"version":1}');await screenshot('0xowl-phase9-workflows');
+  await select('Workflows','textarea[aria-label="Workflow JSON"]');
+  await ui('Array.from(document.querySelectorAll(".workflow-workspace button")).find(b=>b.textContent.trim()==="JSON").click()');
+  await until(()=>ui('document.querySelector(".workflow-editor").getClientRects().length>0'));
+  await edit('textarea[aria-label="Workflow JSON"]' ,'{"version":1}');await screenshot('0xowl-phase9-workflows');
   await select('Scripts','textarea[aria-label="JavaScript draft"]');await edit('textarea[aria-label="JavaScript draft"]','// synthetic clipboard marker');await screenshot('0xowl-phase9-scripts');
   await select('Browser','#inspector');await setMode('workspace','hidden');await until(viewMatches);await ok('extract table');await setMode('workspace','docked');await select('Datasets','.dataset-workspace');await until(()=>ui('Boolean(document.querySelector(".dataset-table tbody td"))'));w.focus();w.webContents.focus();await ui('(()=>{const cell=document.querySelector(".dataset-table tbody td");cell.scrollIntoView({block:"center"});const r=document.createRange();r.selectNodeContents(cell);const s=getSelection();s.removeAllRanges();s.addRange(r)})()');const selected=await ui('getSelection().toString()');assert(selected.length>0);await clipboard.writeText('','clipboard');nativeKey('ctrl+c');await until(async()=>await clipboard.readText('clipboard')===selected);await screenshot('0xowl-phase9-dataset-preview');
   await select('Network','.network-workspace');await screenshot('0xowl-phase9-network');

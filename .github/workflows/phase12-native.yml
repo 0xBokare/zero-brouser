@@ -1,7 +1,7 @@
 name: Phase 12 native local development
 on:
   push:
-    branches: [phase-16/advanced-dom-inspection, phase-15/programmable-automation, phase-12/native-terminal-project-workspace, phase-13/browser-automation-protocol, phase-14.1/bowl-rebranding, phase-14.3/automation-qualification, phase-14.4/memory-stability]
+    branches: [phase-17/visual-automation-studio, phase-16/advanced-dom-inspection, phase-15/programmable-automation, phase-12/native-terminal-project-workspace, phase-13/browser-automation-protocol, phase-14.1/bowl-rebranding, phase-14.3/automation-qualification, phase-14.4/memory-stability]
 permissions:
   contents: read
 jobs:

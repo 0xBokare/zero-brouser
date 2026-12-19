@@ -137,6 +137,7 @@ Read-only discovery operates in the active document/selected supported same-orig
 
 | Command | Args | Syntax | Registered capability | Behavior and returned information |
 |---|---:|---|---|---|
+| `studio` | 0–0 | `studio` | `page.read` | Open Automation Studio on a regular tab |
 | `workflow list` | 0–0 | `workflow list` | `page.read` | List local saved workflows; private denied |
 | `workflow validate` | 1–1 | `workflow validate <id>` | `page.read` | Return strict plan summary, capability and parameter requirements |
 | `workflow prepare` | 1–2 | `workflow prepare <id> [parameter-json]` | `page.read` | Review plan; parameter JSON defaults to empty object |
